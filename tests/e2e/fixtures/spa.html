@@ -1,0 +1,23 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>SPA re-scan fixture</title>
+  </head>
+  <body>
+    <main id="feed">
+      <h1>SPA re-scan fixture</h1>
+      <p>Initial status update with nothing sensitive.</p>
+    </main>
+    <button id="add" type="button">Add a post</button>
+    <script>
+      document.getElementById('add').addEventListener('click', function () {
+        var p = document.createElement('p');
+        p.className = 'spa-item';
+        p.textContent = 'Escalate the incident to priya.sharma@example.net before noon.';
+        document.getElementById('feed').appendChild(p);
+      });
+    </script>
+  </body>
+</html>

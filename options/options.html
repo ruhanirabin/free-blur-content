@@ -1,0 +1,89 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Free Blur Content Options</title>
+    <link rel="stylesheet" href="options.css">
+  </head>
+  <body>
+    <main class="options">
+      <header>
+        <h1>Free Blur Content</h1>
+        <p class="muted">Settings and profiles</p>
+      </header>
+
+      <section aria-labelledby="defaults-heading" class="card">
+        <h2 id="defaults-heading">Global defaults</h2>
+        <label class="toggle" for="auto-detect">
+          <input type="checkbox" id="auto-detect">
+          <span>Auto-detect sensitive text</span>
+        </label>
+        <label class="toggle" for="share-detection">
+          <input type="checkbox" id="share-detection">
+          <span>Detect screen shares in the page</span>
+        </label>
+        <label class="toggle" for="hold-on-share">
+          <input type="checkbox" id="hold-on-share">
+          <span>Hold a veil over the page during a share until the first scan finishes</span>
+        </label>
+        <label for="style-select">Default style</label>
+        <select id="style-select">
+          <option value="blur">Blur</option>
+          <option value="redact">Redact</option>
+          <option value="transparent">Transparent</option>
+        </select>
+        <label for="strength-range">Default strength: <output id="strength-value" for="strength-range">5</output></label>
+        <input type="range" id="strength-range" min="1" max="10" step="1" value="5">
+      </section>
+
+      <section aria-labelledby="categories-heading" class="card">
+        <h2 id="categories-heading">Categories</h2>
+        <p class="hint">Turn off a category to reduce false positives.</p>
+        <div id="categories" class="categories"></div>
+      </section>
+
+      <section aria-labelledby="profiles-heading" class="card">
+        <h2 id="profiles-heading">Profiles</h2>
+        <div id="profile-list" class="profile-list"></div>
+        <p id="profiles-empty" class="muted" hidden>No profiles saved yet.</p>
+        <div class="import-row">
+          <label for="import-file">Import a profile from JSON</label>
+          <input type="file" id="import-file" accept="application/json">
+        </div>
+      </section>
+
+      <section aria-labelledby="shortcuts-heading" class="card">
+        <h2 id="shortcuts-heading">Shortcuts</h2>
+        <p>Alt+Shift+B blurs the selection. Alt+Shift+P applies the next profile.</p>
+        <p class="hint">Change these at chrome://extensions/shortcuts.</p>
+      </section>
+
+      <section aria-labelledby="support-heading" class="card">
+        <h2 id="support-heading">Support</h2>
+        <p>Free Blur Content is free and open source. If it helps you, you can support the project.</p>
+        <p><a id="donation-link" href="#">Support the project</a></p>
+      </section>
+
+      <section aria-labelledby="privacy-heading" class="card">
+        <h2 id="privacy-heading">Privacy</h2>
+        <p>All detection runs in your browser. Nothing is sent anywhere. Settings and blurs live in chrome.storage.local.</p>
+      </section>
+
+      <section aria-labelledby="limitations-heading" class="card">
+        <h2 id="limitations-heading">Limitations</h2>
+        <ul>
+          <li>Screen-share detection only sees in-page getDisplayMedia calls. Chrome does not expose shares made outside the page.</li>
+          <li>Detection is heuristic. Use the category toggles to reduce false positives.</li>
+          <li>Cross-origin iframes are scanned by their own frame.</li>
+        </ul>
+      </section>
+
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+      <p id="version" class="muted version"></p>
+    </main>
+    <script src="options.js"></script>
+  </body>
+</html>

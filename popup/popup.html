@@ -1,0 +1,79 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Free Blur Content</title>
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <main class="popup">
+      <header class="popup__header">
+        <h1>Free Blur Content</h1>
+        <p id="origin" class="origin">Loading…</p>
+      </header>
+
+      <p id="page-warning" class="warning" hidden>This page cannot be blurred.</p>
+
+      <section aria-labelledby="permission-heading" class="card">
+        <h2 id="permission-heading">Site access</h2>
+        <p id="permission-status" class="muted">Checking access…</p>
+        <p class="hint">Chrome will show an “all sites” warning. Detection runs locally on this device; nothing is sent anywhere.</p>
+        <button id="permission-button" type="button">Allow auto-detect on all sites</button>
+      </section>
+
+      <section aria-labelledby="site-heading" class="card">
+        <h2 id="site-heading">This site</h2>
+        <label class="toggle" for="site-auto-detect">
+          <input type="checkbox" id="site-auto-detect">
+          <span>Auto-detect on this site</span>
+        </label>
+        <p id="site-auto-detect-hint" class="hint" hidden>Needs site access. Allow it above.</p>
+        <label class="toggle" for="site-share">
+          <input type="checkbox" id="site-share">
+          <span>Share detection on this site</span>
+        </label>
+        <p id="site-share-hint" class="hint" hidden>Needs site access. Allow it above.</p>
+      </section>
+
+      <section aria-labelledby="global-heading" class="card">
+        <h2 id="global-heading">Blur style</h2>
+        <label for="style-select">Style</label>
+        <select id="style-select">
+          <option value="blur">Blur</option>
+          <option value="redact">Redact</option>
+          <option value="transparent">Transparent</option>
+        </select>
+        <label for="strength-range">Strength: <output id="strength-value" for="strength-range">5</output></label>
+        <input type="range" id="strength-range" min="1" max="10" step="1" value="5">
+      </section>
+
+      <section aria-labelledby="actions-heading" class="card">
+        <h2 id="actions-heading">Actions</h2>
+        <div class="actions">
+          <button id="blur-selection" type="button">Blur selected text</button>
+          <button id="blur-element" type="button">Blur an element</button>
+          <button id="blur-region" type="button">Blur a region</button>
+          <button id="scan-now" type="button">Run scan now</button>
+          <button id="clear-blurs" type="button">Remove all blur on this page</button>
+        </div>
+      </section>
+
+      <section aria-labelledby="profiles-heading" class="card">
+        <h2 id="profiles-heading">Profiles</h2>
+        <label for="profile-select">Profile</label>
+        <select id="profile-select"></select>
+        <button id="apply-profile" type="button">Apply profile</button>
+        <label for="profile-name">Profile name</label>
+        <input type="text" id="profile-name" maxlength="60" autocomplete="off" placeholder="Profile name">
+        <button id="save-profile" type="button">Save current blurs</button>
+        <button id="next-profile" type="button">Next profile</button>
+      </section>
+
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>

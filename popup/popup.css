@@ -1,0 +1,120 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+:root {
+  color-scheme: light dark;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.popup {
+  width: 360px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.popup__header h1 {
+  font-size: 15px;
+  margin: 0;
+}
+.origin {
+  margin: 2px 0 0;
+  color: #555;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (prefers-color-scheme: dark) {
+  .origin { color: #aaa; }
+}
+.card {
+  border: 1px solid rgba(128, 128, 128, 0.4);
+  border-radius: 8px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.card h2 {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin: 0 0 2px;
+  color: #555;
+}
+@media (prefers-color-scheme: dark) {
+  .card h2 { color: #aaa; }
+}
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.hint {
+  margin: 0;
+  font-size: 11px;
+  color: #666;
+}
+@media (prefers-color-scheme: dark) {
+  .hint { color: #999; }
+}
+.muted { margin: 0; }
+.warning {
+  margin: 0;
+  padding: 8px;
+  border-radius: 6px;
+  background: #fdecea;
+  color: #8a1f11;
+}
+@media (prefers-color-scheme: dark) {
+  .warning { background: #4a1f1a; color: #f5b7b1; }
+}
+label { font-weight: 600; }
+select, input[type="text"], input[type="range"] {
+  width: 100%;
+  font: inherit;
+  padding: 6px;
+  border-radius: 6px;
+  border: 1px solid rgba(128, 128, 128, 0.5);
+  background: transparent;
+  color: inherit;
+}
+button {
+  font: inherit;
+  padding: 7px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(128, 128, 128, 0.5);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+button:hover:not(:disabled) {
+  background: rgba(128, 128, 128, 0.15);
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+:focus-visible {
+  outline: 2px solid #1a73e8;
+  outline-offset: 2px;
+}
+.status {
+  min-height: 1.2em;
+  margin: 0;
+  font-size: 12px;
+}
+.status[data-kind="error"] { color: #b3261e; }
+.status[data-kind="success"] { color: #1a7f37; }

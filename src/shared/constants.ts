@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import type { CategoryToggles, Settings } from './types';
+
+export const DONATION_URL = 'https://example.com/donate';
+export const SHARE_STARTED_EVENT = 'fbc:share-started';
+export const SHARE_ENDED_EVENT = 'fbc:share-ended';
+export const SHARE_HOOK_EVENTS = { started: SHARE_STARTED_EVENT, ended: SHARE_ENDED_EVENT } as const;
+export const STORAGE_KEYS = { settings: 'settings', profiles: 'profiles' } as const;
+export const siteKey = (origin: string): string => `site:${origin}`;
+export const SCHEMA_VERSION = 1 as const;
+
+const DEFAULT_CATEGORIES: CategoryToggles = {
+  email: true,
+  card: true,
+  iban: true,
+  ssn: true,
+  phone: true,
+  apikey: true,
+  jwt: true,
+  privatekey: true,
+  dbconn: true,
+  crypto: true,
+  password: true,
+  money: false,
+  dob: false,
+  address: false,
+};
+
+export const DEFAULT_SETTINGS: Settings = {
+  schemaVersion: SCHEMA_VERSION,
+  autoDetect: true,
+  style: 'blur',
+  strength: 5,
+  categories: DEFAULT_CATEGORIES,
+  holdOnShare: true,
+  shareDetection: true,
+};

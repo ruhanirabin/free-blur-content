@@ -1,0 +1,35 @@
+{
+  "manifest_version": 3,
+  "name": "Free Blur Content",
+  "version": "0.1.0",
+  "description": "Free, open-source tool that blurs sensitive text, such as emails, card numbers and API keys, on screen.",
+  "minimum_chrome_version": "110",
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "commands": {
+    "blur-selection": {
+      "suggested_key": {
+        "default": "Alt+Shift+B",
+        "mac": "Alt+Shift+B"
+      },
+      "description": "Blur the current selection"
+    },
+    "cycle-profile": {
+      "suggested_key": {
+        "default": "Alt+Shift+P",
+        "mac": "Alt+Shift+P"
+      },
+      "description": "Apply the next saved profile"
+    }
+  },
+  "permissions": ["storage", "activeTab", "scripting", "contextMenus", "commands"],
+  "optional_host_permissions": ["http://*/*", "https://*/*"]
+}

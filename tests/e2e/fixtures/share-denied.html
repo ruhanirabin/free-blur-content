@@ -1,0 +1,28 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Share denied fixture</title>
+  </head>
+  <body>
+    <main>
+      <h1>Share denied fixture</h1>
+      <p id="contact">Reach the on-call at jordan.kim@example.com during the demo.</p>
+      <button id="share" type="button">Start share</button>
+    </main>
+    <script>
+      document.getElementById('share').addEventListener('click', function () {
+        window.__share = { status: 'pending' };
+        navigator.mediaDevices.getDisplayMedia({ video: true }).then(
+          function (stream) {
+            window.__share = { status: 'granted', stream: stream };
+          },
+          function (error) {
+            window.__share = { status: 'rejected', name: error.name, message: error.message, isDOMException: error instanceof DOMException };
+          }
+        );
+      });
+    </script>
+  </body>
+</html>

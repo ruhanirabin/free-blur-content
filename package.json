@@ -1,0 +1,37 @@
+{
+  "name": "free-blur-content",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "description": "Free, open-source, privacy-first Chromium extension that blurs sensitive content on screen.",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run --passWithNoTests",
+    "test:e2e": "playwright test --pass-with-no-tests",
+    "audit:network": "node scripts/audit-network.mjs",
+    "check:version": "node scripts/check-version.mjs",
+    "release": "node scripts/release.mjs",
+    "version": "node scripts/sync-version.mjs",
+    "check": "npm run lint && npm run typecheck && npm run test && npm run check:version && npm run build && npm run audit:network"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.0",
+    "@types/chrome": "^0.3.10",
+    "@types/jsdom": "^30.0.0",
+    "@types/node": "^24.19.5",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "jsdom": "^31.2.0",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
+  }
+}

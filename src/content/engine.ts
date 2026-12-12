@@ -1,0 +1,822 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { CATEGORIES } from '../shared/types';
+import type {
+  BlurRecord,
+  BlurStyle,
+  Category,
+  Match,
+  NewBlur,
+  ScanResult,
+  Settings,
+  SiteState,
+} from '../shared/types';
+import { getSettings } from '../storage/settings';
+import { getSiteState, setSiteState } from '../storage/site';
+import * as detectorModule from '../detectors/index';
+import {
+  clampStrength,
+  collectTextNodes,
+  fingerprintOf,
+  isInSkipZone,
+  unwrapAll,
+  unwrapAllWithin,
+  wrapRange,
+} from './dom';
+import { applyElementVisual, applySpanVisual, clearElementVisual, ensureStyles, rememberStyleAttribute, stylesViaAdopted } from './styles';
+import { sanitizeSiteState } from './validate';
+import { startPick } from './pick';
+
+type DetectFn = (input: string, enabled: Partial<Record<Category, boolean>>) => Match[];
+const bundledDetect = (detectorModule as unknown as { detectAll?: DetectFn }).detectAll;
+
+export interface BlurEngine {
+  start(): Promise<void>;
+  scan(): Promise<ScanResult>;
+  enable(): void;
+  disable(): void;
+  add(blur: NewBlur): Promise<BlurRecord>;
+  remove(id: string): Promise<void>;
+  clear(): Promise<void>;
+  list(): BlurRecord[];
+  pick(mode: 'element' | 'region'): void;
+  isScanned(): boolean;
+}
+
+export interface BlurEngineOptions {
+  detect?: DetectFn;
+  isTopFrame?: () => boolean;
+  origin?: () => string;
+}
+
+interface SpanEntry {
+  kind: 'auto' | 'text';
+  id: string;
+  category?: Category;
+  needle?: string;
+  text?: string;
+}
+
+interface NodeMatch extends Match {
+  id: string;
+  style: BlurStyle;
+  strength: number;
+  kind: 'auto' | 'text';
+  needle?: string;
+}
+
+const DEFAULT_SITE_STATE: SiteState = { schemaVersion: 1, blurs: [] };
+const FLUSH_DEBOUNCE_MS = 250;
+const FLUSH_MAX_MS = 1000;
+const MAX_PENDING_NODES = 5000;
+
+export function recordsFingerprint(records: BlurRecord[]): string {
+  return JSON.stringify(
+    records.map((r) => [
+      r.id,
+      r.kind,
+      r.category ?? '',
+      r.style,
+      r.strength,
+      r.selector ?? '',
+      r.fingerprint ?? '',
+      r.rect ? [r.rect.x, r.rect.y, r.rect.width, r.rect.height].join(',') : '',
+    ]),
+  );
+}
+
+export function createBlurEngine(options: BlurEngineOptions = {}): BlurEngine {
+  const detect: DetectFn =
+    options.detect ?? bundledDetect ?? ((): Match[] => []);
+  const isTopFrame = options.isTopFrame ?? ((): boolean => window === window.top);
+  const origin = options.origin ?? ((): string => location.origin);
+
+  let settings: Settings | null = null;
+  let records: BlurRecord[] = [];
+  let autoDetect = false;
+  let autoDetectTouched = false;
+  let scanned = false;
+  let observer: MutationObserver | null = null;
+  let regionHost: HTMLElement | null = null;
+  let pickCleanup: (() => void) | null = null;
+  let applying = false;
+  let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+  let maxWaitTimer: ReturnType<typeof setTimeout> | null = null;
+  let pendingNodes: Node[] = [];
+  let scanTail: Promise<void> = Promise.resolve();
+  let queuedScan: Promise<ScanResult> | null = null;
+  const appliedSpans = new Map<HTMLSpanElement, SpanEntry>();
+  let processedText = new WeakMap<Text, string>();
+  let processedSignature = '';
+
+  const isOpaqueOrigin = (): boolean => {
+    const value = origin();
+    return value === 'null' || value === '';
+  };
+
+  const reportFailure = (): void => {
+    console.error('Free Blur Content: failed to save blurs');
+  };
+
+  async function readSiteState(): Promise<SiteState> {
+    if (isOpaqueOrigin()) return { ...DEFAULT_SITE_STATE };
+    try {
+      return sanitizeSiteState(await getSiteState(origin()));
+    } catch {
+      return { ...DEFAULT_SITE_STATE };
+    }
+  }
+
+  async function persistRecords(next: BlurRecord[]): Promise<void> {
+    if (isOpaqueOrigin()) return;
+    try {
+      const current = await getSiteState(origin());
+      await setSiteState(origin(), { ...sanitizeSiteState(current), blurs: next });
+    } catch {
+      throw new Error('Could not save blurs');
+    }
+  }
+
+  function discardObserverRecords(): void {
+    observer?.takeRecords();
+  }
+
+  function ensureRegionHost(): HTMLElement | null {
+    if (regionHost && regionHost.isConnected) return regionHost;
+    const parent = document.documentElement;
+    if (!parent) return null;
+    const host = document.createElement('fbc-overlay');
+    host.setAttribute('data-fbc-overlay', '');
+    host.className = 'fbc-overlay';
+    host.style.position = 'absolute';
+    host.style.top = '0';
+    host.style.left = '0';
+    host.style.width = '0';
+    host.style.height = '0';
+    host.style.zIndex = '2147483647';
+    host.style.pointerEvents = 'none';
+    parent.appendChild(host);
+    regionHost = host;
+    return host;
+  }
+
+  function clearRegions(): void {
+    if (regionHost) regionHost.replaceChildren();
+  }
+
+  function regionElement(id: string): HTMLElement | null {
+    if (!regionHost) return null;
+    for (const child of Array.from(regionHost.children)) {
+      const element = child as HTMLElement;
+      if (element.dataset.fbcId === id) return element;
+    }
+    return null;
+  }
+
+  function renderRegion(record: BlurRecord): boolean {
+    if (!record.rect) return false;
+    const host = ensureRegionHost();
+    if (!host) return false;
+    const docWidth = Math.max(document.documentElement.scrollWidth, window.innerWidth);
+    const docHeight = Math.max(document.documentElement.scrollHeight, window.innerHeight);
+    const x = Math.max(0, Math.min(record.rect.x, docWidth));
+    const y = Math.max(0, Math.min(record.rect.y, docHeight));
+    const width = Math.max(0, Math.min(record.rect.width, docWidth - x));
+    const height = Math.max(0, Math.min(record.rect.height, docHeight - y));
+    if (width === 0 || height === 0) return false;
+    const left = `${x}px`;
+    const top = `${y}px`;
+    const widthValue = `${width}px`;
+    const heightValue = `${height}px`;
+    const strength = `${clampStrength(record.strength) * 1.5}px`;
+    let div = regionElement(record.id);
+    if (!div) {
+      div = document.createElement('div');
+      div.className = 'fbc-region';
+      div.dataset.fbcId = record.id;
+      if (!stylesViaAdopted()) {
+        div.style.backdropFilter = `blur(${clampStrength(record.strength) * 1.5}px)`;
+        div.style.background = 'rgba(64, 64, 64, 0.35)';
+        div.style.pointerEvents = 'none';
+        div.style.borderRadius = '4px';
+        div.style.position = 'absolute';
+      }
+      host.appendChild(div);
+    }
+    if (div.style.left !== left) div.style.left = left;
+    if (div.style.top !== top) div.style.top = top;
+    if (div.style.width !== widthValue) div.style.width = widthValue;
+    if (div.style.height !== heightValue) div.style.height = heightValue;
+    if (div.style.getPropertyValue('--fbc-region-strength') !== strength) {
+      div.style.setProperty('--fbc-region-strength', strength);
+    }
+    if (!stylesViaAdopted()) {
+      const backdrop = `blur(${clampStrength(record.strength) * 1.5}px)`;
+      if (div.style.backdropFilter !== backdrop) div.style.backdropFilter = backdrop;
+    }
+    return true;
+  }
+
+  function pruneRegions(rendered: Set<string>): void {
+    if (!regionHost) return;
+    for (const child of Array.from(regionHost.children)) {
+      const element = child as HTMLElement;
+      if (!rendered.has(element.dataset.fbcId ?? '')) element.remove();
+    }
+  }
+
+  function clearPasswordBlurs(): void {
+    document.querySelectorAll<HTMLElement>('[data-fbc-password]').forEach((el) => {
+      clearElementVisual(el);
+      el.removeAttribute('data-fbc-password');
+    });
+  }
+
+  function applyPasswordBlurs(): void {
+    document.querySelectorAll<HTMLElement>('input[type="password"]').forEach((el) => {
+      rememberStyleAttribute(el);
+      applyElementVisual(el, 'blur', 4);
+      if (el.getAttribute('data-fbc-password') !== '1') el.setAttribute('data-fbc-password', '1');
+    });
+  }
+
+  function clearElementRecordBlurs(): void {
+    document.querySelectorAll<HTMLElement>('[data-fbc-element]').forEach((el) => {
+      clearElementVisual(el);
+      el.removeAttribute('data-fbc-element');
+    });
+  }
+
+  function clearAllDomEffects(): void {
+    unwrapAllWithin(document);
+    clearElementRecordBlurs();
+    clearPasswordBlurs();
+    clearRegions();
+    appliedSpans.clear();
+    processedText = new WeakMap();
+    processedSignature = '';
+  }
+
+  function textOccurrences(haystack: string, needle: string): Array<[number, number]> {
+    const out: Array<[number, number]> = [];
+    if (!needle) return out;
+    let index = haystack.indexOf(needle);
+    while (index !== -1) {
+      out.push([index, index + needle.length]);
+      index = haystack.indexOf(needle, index + needle.length);
+    }
+    return out;
+  }
+
+  function autoCategoryMap(): Map<Category, BlurRecord> {
+    const map = new Map<Category, BlurRecord>();
+    for (const record of records) {
+      if (record.kind === 'auto' && record.category) map.set(record.category, record);
+    }
+    return map;
+  }
+
+  function textMatches(node: Text, textRecords: BlurRecord[]): NodeMatch[] {
+    const out: NodeMatch[] = [];
+    const claimed: Array<[number, number]> = [];
+    const overlaps = (start: number, end: number): boolean =>
+      claimed.some(([claimedStart, claimedEnd]) => start < claimedEnd && end > claimedStart);
+    for (const record of textRecords) {
+      const needle = record.fingerprint ?? '';
+      if (!needle) continue;
+      for (const [start, end] of textOccurrences(node.data, needle)) {
+        if (overlaps(start, end)) continue;
+        claimed.push([start, end]);
+        out.push({
+          category: record.category ?? 'apikey',
+          start,
+          end,
+          text: needle,
+          id: record.id,
+          style: record.style,
+          strength: clampStrength(record.strength),
+          kind: 'text',
+          needle,
+        });
+      }
+    }
+    return out;
+  }
+
+  function autoMatches(
+    node: Text,
+    categories: Partial<Record<Category, boolean>>,
+    categoryOf: Map<Category, BlurRecord>,
+    fallbackStyle: BlurStyle,
+    fallbackStrength: number,
+  ): NodeMatch[] {
+    const out: NodeMatch[] = [];
+    for (const match of detect(node.data, categories)) {
+      if (!categories[match.category]) continue;
+      if (match.start < 0 || match.end <= match.start || match.end > node.data.length) continue;
+      const bound = categoryOf.get(match.category);
+      out.push({
+        ...match,
+        id: bound?.id ?? `auto:${match.category}`,
+        style: bound?.style ?? fallbackStyle,
+        strength: clampStrength(bound?.strength ?? fallbackStrength),
+        kind: 'auto',
+      });
+    }
+    return out;
+  }
+
+  function wrapNodeMatches(node: Text, matches: NodeMatch[]): { textCounts: Map<string, number>; autoCount: number } {
+    const sorted = [...matches]
+      .filter((m) => m.start >= 0 && m.end > m.start && m.end <= node.data.length)
+      .sort((a, b) => a.start - b.start || a.end - b.end);
+    const accepted: NodeMatch[] = [];
+    const overlapsAccepted = (match: NodeMatch): boolean =>
+      accepted.some((kept) => match.start < kept.end && match.end > kept.start);
+    for (const kind of ['text', 'auto'] as const) {
+      for (const match of sorted) {
+        if (match.kind !== kind) continue;
+        if (overlapsAccepted(match)) continue;
+        accepted.push(match);
+      }
+    }
+    accepted.sort((a, b) => b.start - a.start);
+    const textCounts = new Map<string, number>();
+    let autoCount = 0;
+    for (const match of accepted) {
+      const span = wrapRange(node, match.start, match.end, {
+        kind: match.kind,
+        id: match.id,
+        style: match.style,
+        strength: match.strength,
+        category: match.category,
+      });
+      if (!span) continue;
+      applySpanVisual(span, match.style, match.strength);
+      appliedSpans.set(span, {
+        kind: match.kind,
+        id: match.id,
+        category: match.category,
+        needle: match.needle,
+        text: span.textContent ?? '',
+      });
+      if (match.kind === 'auto') autoCount += 1;
+      else textCounts.set(match.id, (textCounts.get(match.id) ?? 0) + 1);
+    }
+    return { textCounts, autoCount };
+  }
+
+  function applyTextRecord(record: BlurRecord, nodes: Text[]): number {
+    const needle = record.fingerprint ?? '';
+    if (!needle) return 0;
+    let applied = 0;
+    for (const node of nodes) {
+      if (!node.isConnected) continue;
+      const matches = textMatches(node, [record]);
+      if (!matches.length) continue;
+      applied += wrapNodeMatches(node, matches).textCounts.get(record.id) ?? 0;
+    }
+    return applied;
+  }
+
+  function applyElementRecord(record: BlurRecord): boolean {
+    if (!record.selector || !record.fingerprint) return false;
+    let el: Element | null;
+    try {
+      el = document.querySelector(record.selector);
+    } catch {
+      return false;
+    }
+    if (!el || !(el instanceof HTMLElement)) return false;
+    if (fingerprintOf(el.textContent ?? '') !== record.fingerprint) return false;
+    rememberStyleAttribute(el);
+    applyElementVisual(el, record.style, record.strength);
+    if (el.getAttribute('data-fbc-element') !== record.id) el.setAttribute('data-fbc-element', record.id);
+    return true;
+  }
+
+  function reconcileElements(): void {
+    const elementRecords = new Map<string, BlurRecord>();
+    for (const record of records) {
+      if (record.kind === 'element') elementRecords.set(record.id, record);
+    }
+    document.querySelectorAll<HTMLElement>('[data-fbc-element]').forEach((el) => {
+      const id = el.getAttribute('data-fbc-element') ?? '';
+      const record = elementRecords.get(id);
+      let matches = false;
+      if (record && record.selector && record.fingerprint) {
+        try {
+          matches =
+            document.querySelector(record.selector) === el &&
+            fingerprintOf(el.textContent ?? '') === record.fingerprint;
+        } catch {
+          matches = false;
+        }
+      }
+      if (matches) return;
+      clearElementVisual(el);
+      el.removeAttribute('data-fbc-element');
+    });
+  }
+
+  function effectiveCategories(): Partial<Record<Category, boolean>> {
+    const base: Partial<Record<Category, boolean>> = settings ? { ...settings.categories } : {};
+    for (const record of records) {
+      if (record.kind === 'auto' && record.category) base[record.category] = true;
+    }
+    return base;
+  }
+
+  function spanAutoMatch(span: HTMLSpanElement, category: Category): boolean {
+    const text = span.textContent ?? '';
+    if (!text) return false;
+    const only: Partial<Record<Category, boolean>> = {};
+    only[category] = true;
+    return detect(text, only).some(
+      (match) => match.category === category && match.start === 0 && match.end === text.length,
+    );
+  }
+
+  function reconcileSpans(categories: Partial<Record<Category, boolean>>): {
+    kept: Map<string, number>;
+    keptAuto: number;
+    forced: Set<Text>;
+  } {
+    const kept = new Map<string, number>();
+    const stale: HTMLSpanElement[] = [];
+    let keptAuto = 0;
+    const textRecords = new Map<string, BlurRecord>();
+    const autoRecords = new Map<Category, BlurRecord>();
+    for (const record of records) {
+      if (record.kind === 'text') textRecords.set(record.id, record);
+      else if (record.kind === 'auto' && record.category) autoRecords.set(record.category, record);
+    }
+    const fallbackStyle = settings?.style ?? 'blur';
+    const fallbackStrength = clampStrength(settings?.strength ?? 5);
+    const seen = new Set<HTMLSpanElement>();
+    document.querySelectorAll<HTMLSpanElement>('[data-fbc]').forEach((span) => {
+      seen.add(span);
+      const stored = appliedSpans.get(span);
+      const kind = span.dataset.fbc ?? '';
+      const id = span.dataset.fbcId ?? '';
+      let keep = false;
+      if (kind === 'text') {
+        const record = textRecords.get(id);
+        const needle = record?.fingerprint ?? '';
+        if (record && needle.length > 0 && span.textContent === needle) {
+          keep = true;
+          kept.set(id, (kept.get(id) ?? 0) + 1);
+          applySpanVisual(span, record.style, record.strength);
+          appliedSpans.set(span, { kind: 'text', id, category: record.category, needle });
+        }
+      } else if (kind === 'auto') {
+        const rawCategory = span.dataset.fbcCategory ?? stored?.category;
+        const category = rawCategory ? (rawCategory as Category) : undefined;
+        const enabled = category !== undefined && categories[category] === true;
+        const text = span.textContent ?? '';
+        const unchanged =
+          stored?.text !== undefined
+            ? stored.text === text
+            : category !== undefined && spanAutoMatch(span, category);
+        if (autoDetect && category !== undefined && enabled && unchanged) {
+          keep = true;
+          keptAuto += 1;
+          const bound = autoRecords.get(category);
+          const expectedId = bound?.id ?? `auto:${category}`;
+          if (id !== expectedId) span.dataset.fbcId = expectedId;
+          applySpanVisual(span, bound?.style ?? fallbackStyle, clampStrength(bound?.strength ?? fallbackStrength));
+          appliedSpans.set(span, { kind: 'auto', id: expectedId, category, text });
+        }
+      }
+      if (!keep) stale.push(span);
+    });
+    for (const span of [...appliedSpans.keys()]) {
+      if (!seen.has(span) || !span.isConnected) appliedSpans.delete(span);
+    }
+    const parents = new Set<Node>();
+    for (const span of stale) {
+      appliedSpans.delete(span);
+      const parent = span.parentNode;
+      if (parent) parents.add(parent);
+    }
+    unwrapAll(stale);
+    const forced = new Set<Text>();
+    for (const parent of parents) {
+      if (!parent.isConnected) continue;
+      for (const node of collectTextNodes(parent)) forced.add(node);
+    }
+    return { kept, keptAuto, forced };
+  }
+
+  function candidateTextNodes(forced: Set<Text>): Text[] {
+    const nodes: Text[] = [];
+    const seen = new Set<Text>();
+    for (const node of collectTextNodes(document)) {
+      if (seen.has(node)) continue;
+      if (!forced.has(node) && processedText.get(node) === node.data) continue;
+      nodes.push(node);
+      seen.add(node);
+    }
+    for (const node of forced) {
+      if (seen.has(node) || !node.isConnected) continue;
+      nodes.push(node);
+      seen.add(node);
+    }
+    return nodes;
+  }
+
+  function scanSignature(categories: Partial<Record<Category, boolean>>): string {
+    const enabled = CATEGORIES.filter((category) => categories[category] === true);
+    const textRecords = records
+      .filter((record) => record.kind === 'text')
+      .map((record) => [record.id, record.fingerprint ?? '', record.style, record.strength]);
+    const autoRecords = records
+      .filter((record) => record.kind === 'auto')
+      .map((record) => [record.id, record.category ?? '', record.style, record.strength]);
+    return JSON.stringify([
+      autoDetect,
+      settings?.style ?? '',
+      settings?.strength ?? 0,
+      enabled,
+      textRecords,
+      autoRecords,
+    ]);
+  }
+
+  async function applyAll(runAuto: boolean): Promise<ScanResult> {
+    ensureStyles();
+    if (!settings) settings = await getSettings();
+    const site = await readSiteState();
+    if (!autoDetectTouched) autoDetect = site.autoDetect ?? settings.autoDetect;
+    if (!isOpaqueOrigin()) records = site.blurs;
+    const categories = effectiveCategories();
+    applying = true;
+    let applied = 0;
+    let skipped = 0;
+    try {
+      applyPasswordBlurs();
+      const signature = scanSignature(categories);
+      if (signature !== processedSignature) {
+        processedText = new WeakMap();
+        processedSignature = signature;
+      }
+      const { kept, keptAuto, forced } = reconcileSpans(categories);
+      const nodes = candidateTextNodes(forced);
+      const textRecords = records.filter((record) => record.kind === 'text');
+      const counts = new Map<string, number>(kept);
+      const categoryOf = autoCategoryMap();
+      const fallbackStyle = settings?.style ?? 'blur';
+      const fallbackStrength = clampStrength(settings?.strength ?? 5);
+      const shouldAuto = runAuto && autoDetect;
+      let autoCount = keptAuto;
+      for (const node of nodes) {
+        const matches = textMatches(node, textRecords);
+        if (shouldAuto) {
+          matches.push(...autoMatches(node, categories, categoryOf, fallbackStyle, fallbackStrength));
+        }
+        if (matches.length) {
+          const wrapped = wrapNodeMatches(node, matches);
+          autoCount += wrapped.autoCount;
+          for (const [id, count] of wrapped.textCounts) {
+            counts.set(id, (counts.get(id) ?? 0) + count);
+          }
+        }
+        processedText.set(node, node.data);
+      }
+      reconcileElements();
+      for (const record of records) {
+        if (record.kind === 'element') {
+          if (applyElementRecord(record)) applied += 1;
+          else skipped += 1;
+        }
+      }
+      const rendered = new Set<string>();
+      for (const record of records) {
+        if (record.kind !== 'region') continue;
+        if (renderRegion(record)) {
+          applied += 1;
+          rendered.add(record.id);
+        } else {
+          skipped += 1;
+        }
+      }
+      pruneRegions(rendered);
+      for (const record of textRecords) {
+        if ((counts.get(record.id) ?? 0) > 0) applied += 1;
+        else skipped += 1;
+      }
+      if (shouldAuto) applied += autoCount;
+    } finally {
+      applying = false;
+      discardObserverRecords();
+    }
+    return { applied, skipped };
+  }
+
+  function scan(): Promise<ScanResult> {
+    if (queuedScan) return queuedScan;
+    const run = scanTail.then(async () => {
+      queuedScan = null;
+      const result = await applyAll(true);
+      scanned = true;
+      return result;
+    });
+    queuedScan = run;
+    scanTail = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
+  }
+
+  function scheduleFlush(): void {
+    if (debounceTimer) clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(flushPending, FLUSH_DEBOUNCE_MS);
+    if (!maxWaitTimer) maxWaitTimer = setTimeout(flushPending, FLUSH_MAX_MS);
+  }
+
+  function queuePending(nodes: Node[]): void {
+    for (const node of nodes) {
+      if (pendingNodes.length >= MAX_PENDING_NODES) break;
+      if (!node.isConnected) continue;
+      pendingNodes.push(node);
+    }
+    if (pendingNodes.length > 0) scheduleFlush();
+  }
+
+  function flushPending(): void {
+    if (debounceTimer) {
+      clearTimeout(debounceTimer);
+      debounceTimer = null;
+    }
+    if (maxWaitTimer) {
+      clearTimeout(maxWaitTimer);
+      maxWaitTimer = null;
+    }
+    const nodes = pendingNodes.filter((node) => node.isConnected);
+    pendingNodes = [];
+    if (nodes.length > 0) processAddedNodes(nodes);
+  }
+
+  function handleMutations(mutations: MutationRecord[]): void {
+    const added: Node[] = [];
+    for (const mutation of mutations) {
+      mutation.addedNodes.forEach((node) => {
+        if (node.nodeType === 1 || node.nodeType === 3) added.push(node);
+      });
+    }
+    if (added.length > 0) queuePending(added);
+  }
+
+  function processAddedNodes(nodes: Node[]): void {
+    if (nodes.length === 0) return;
+    if (applying) {
+      queuePending(nodes);
+      return;
+    }
+    applying = true;
+    try {
+      ensureStyles();
+      applyPasswordBlurs();
+      if (autoDetect) {
+        const categories = effectiveCategories();
+        const categoryOf = autoCategoryMap();
+        const fallbackStyle = settings?.style ?? 'blur';
+        const fallbackStrength = clampStrength(settings?.strength ?? 5);
+        for (const node of nodes) {
+          if (!node.isConnected) continue;
+          if (isInSkipZone(node)) continue;
+          const targets = node.nodeType === 3 ? [node as Text] : collectTextNodes(node);
+          for (const target of targets) {
+            const matches = autoMatches(target, categories, categoryOf, fallbackStyle, fallbackStrength);
+            if (matches.length > 0) wrapNodeMatches(target, matches);
+          }
+        }
+      }
+    } finally {
+      applying = false;
+      discardObserverRecords();
+    }
+  }
+
+  function startObserver(): void {
+    if (observer || typeof MutationObserver === 'undefined') return;
+    observer = new MutationObserver(handleMutations);
+    observer.observe(document.documentElement ?? document, { childList: true, subtree: true });
+  }
+
+  async function start(): Promise<void> {
+    settings = await getSettings();
+    const site = await readSiteState();
+    if (!isOpaqueOrigin()) records = site.blurs;
+    autoDetect = site.autoDetect ?? settings.autoDetect;
+    autoDetectTouched = true;
+    ensureStyles();
+    startObserver();
+    window.addEventListener('resize', handleResize, { passive: true });
+    if (autoDetect) {
+      await scan();
+    } else {
+      await applyAll(false);
+    }
+  }
+
+  const handleResize = (): void => {
+    clearRegions();
+    for (const record of records) {
+      if (record.kind === 'region') renderRegion(record);
+    }
+    discardObserverRecords();
+  };
+
+  function enable(): void {
+    autoDetect = true;
+    autoDetectTouched = true;
+    scan().catch(() => {
+      console.error('Free Blur Content: scan failed');
+    });
+  }
+
+  function disable(): void {
+    autoDetect = false;
+    autoDetectTouched = true;
+    const spans = Array.from(document.querySelectorAll<HTMLSpanElement>('[data-fbc="auto"]'));
+    for (const span of spans) appliedSpans.delete(span);
+    unwrapAll(spans);
+    discardObserverRecords();
+  }
+
+  async function add(blur: NewBlur): Promise<BlurRecord> {
+    const record: BlurRecord = {
+      ...blur,
+      strength: clampStrength(blur.strength),
+      id: crypto.randomUUID(),
+      createdAt: new Date().toISOString(),
+    };
+    const next = [...records, record];
+    await persistRecords(next);
+    records = next;
+    ensureStyles();
+    if (record.kind === 'element') applyElementRecord(record);
+    else if (record.kind === 'text') applyTextRecord(record, collectTextNodes(document));
+    else if (record.kind === 'region') renderRegion(record);
+    else if (record.kind === 'auto' && autoDetect) await scan();
+    discardObserverRecords();
+    return record;
+  }
+
+  async function remove(id: string): Promise<void> {
+    const next = records.filter((record) => record.id !== id);
+    await persistRecords(next);
+    records = next;
+    const spans = Array.from(document.querySelectorAll<HTMLSpanElement>(`[data-fbc-id="${CSS.escape(id)}"]`)).filter(
+      (el) => el.hasAttribute('data-fbc'),
+    );
+    for (const span of spans) appliedSpans.delete(span);
+    unwrapAll(spans);
+    document.querySelectorAll<HTMLElement>(`[data-fbc-element="${CSS.escape(id)}"]`).forEach((el) => {
+      clearElementVisual(el);
+      el.removeAttribute('data-fbc-element');
+    });
+    document.querySelectorAll(`[data-fbc-id="${CSS.escape(id)}"]`).forEach((el) => {
+      if (el.classList.contains('fbc-region')) el.remove();
+    });
+    discardObserverRecords();
+  }
+
+  async function clear(): Promise<void> {
+    if (isTopFrame()) await persistRecords([]);
+    records = [];
+    autoDetect = false;
+    autoDetectTouched = true;
+    clearAllDomEffects();
+    discardObserverRecords();
+  }
+
+  function list(): BlurRecord[] {
+    return [...records];
+  }
+
+  function pick(mode: 'element' | 'region'): void {
+    if (pickCleanup) pickCleanup();
+    pickCleanup = startPick(mode, (result) => {
+      pickCleanup = null;
+      if (!result) return;
+      const style = settings?.style ?? 'blur';
+      const strength = settings?.strength ?? 5;
+      const base = { style, strength };
+      if (result.kind === 'element') {
+        add({ ...base, kind: 'element', selector: result.selector, fingerprint: result.fingerprint }).catch(
+          reportFailure,
+        );
+      } else {
+        add({ ...base, kind: 'region', rect: result.rect }).catch(reportFailure);
+      }
+    });
+  }
+
+  function isScanned(): boolean {
+    return scanned;
+  }
+
+  return { start, scan, enable, disable, add, remove, clear, list, pick, isScanned };
+}
