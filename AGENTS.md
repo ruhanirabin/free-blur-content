@@ -8,6 +8,18 @@ Free Blur Content is a Manifest V3 Chrome extension written in TypeScript. It bl
 
 The product is AGPL-3.0-or-later. The privacy rules below are part of the product. Do not weaken them to make a feature easier.
 
+## Operating rules
+
+1. **Think before coding.** For non-trivial changes, state assumptions and success criteria first. Ask when ambiguity would materially change the result.
+2. **Prefer the smallest solution.** Do not add speculative features, single-use abstractions, unrelated cleanup, or unnecessary dependencies.
+3. **Make surgical changes.** Read the relevant exports, callers, shared utilities, and tests first. Preserve user changes and match repository style.
+4. **Use evidence.** Let code handle deterministic work. Check current official documentation before integrating external platforms or APIs.
+5. **Surface conflicts.** Choose between contradictory patterns using recency, tests, and codebase fit. Explain the choice instead of blending them.
+6. **Verify intent.** Run the narrowest relevant check first, then broader checks when shared behavior changes. Tests should protect the changed contract.
+7. **Fail loudly.** Report skipped, failed, or blocked verification, missing credentials or tools, and remaining uncertainty. Never claim a check passed unless it ran successfully.
+8. **Checkpoint significant work.** Keep an accurate account of what changed, what passed, and what remains.
+9. **Respect context budgets.** Read the smallest set of files and docs that answers the question. Summarize long output instead of carrying it forward.
+
 ## Commands
 
 Run these from the repository root. Use `npm ci` once after cloning.
@@ -75,6 +87,20 @@ Free Blur Content is a clean-room implementation. Do not unpack, copy, port, or 
 
 Message routing, the storage layout, and the package map are in [docs/architecture.md](docs/architecture.md). Read that file before you change how messages flow between the service worker, the content script, and the pages.
 
+## Task-specific context routing
+
+Read only the rows that match the task. A plain mention of a technology does not require loading its context.
+
+| Task involves | Required context |
+| --- | --- |
+| Message routing, storage layout, package boundaries | [docs/architecture.md](docs/architecture.md) |
+| Version numbers, changelog, releasing | [docs/versioning.md](docs/versioning.md) |
+| Chrome Web Store listing, submission, review feedback | [docs/chrome-web-store.md](docs/chrome-web-store.md) |
+| Privacy claims, permissions, data handling | [PRIVACY.md](PRIVACY.md) |
+| Architecture or trade-off decisions | "Known decisions and gaps" below, plus the relevant source and tests |
+
+If no row matches, inspect the source directly; do not load unrelated context.
+
 ## Working on a change
 
 1. Read the code you will touch, and the tests next to it.
@@ -83,6 +109,37 @@ Message routing, the storage layout, and the package map are in [docs/architectu
 4. Run `npm run check`. For changes to the content script, the background, or the popup, also run `npm run test:e2e`.
 5. If behavior, permissions, storage keys, or messages changed, update [README.md](README.md), [PRIVACY.md](PRIVACY.md), and [docs/architecture.md](docs/architecture.md) in the same change.
 6. Add a line under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md) for anything a user would notice. The rules are in [docs/versioning.md](docs/versioning.md).
+
+## Durable project context
+
+Update documentation when work changes architecture, permissions, storage keys, messages, user-facing behavior, or known risks. Do not document discarded experiments or trivial formatting changes.
+
+- Keep this file and [README.md](README.md) concise and current.
+- Put architecture detail in [docs/architecture.md](docs/architecture.md), not here.
+- Put per-version detail in [CHANGELOG.md](CHANGELOG.md).
+- Put durable trade-offs in "Known decisions and gaps" below.
+
+## Keeping this file current
+
+This file is meant to improve over time. When you find a rule that would have prevented a mistake, a stale instruction, or a missing decision:
+
+1. Propose a small edit to this file in your final summary, or make it if the user asked you to maintain the docs.
+2. Keep entries short and present-tense. Remove or tighten rules that no longer hold.
+3. Move detail out of this file into `docs/` when a section grows past a short list.
+4. Do not duplicate what the code, tests, or git history already enforce.
+
+## SilverBullet project record (optional)
+
+This section applies only if the maintainer's SilverBullet space is available on this machine (for example `/home/rabin/remote-sync/silverbullet/` exists, or the SilverBullet MCP tools are connected). If it is not available, skip this section silently and do not treat it as an error.
+
+When it is available and a milestone was reached (release, store submission, notable feature or architecture change):
+
+1. Read `/home/rabin/remote-sync/silverbullet/AGENTS.md` first and follow its conventions.
+2. Update `Projects/Free Blur Content.md` in the space (create it if missing, following the space's project-page conventions).
+3. Add a dated entry to `Journal/Daily/YYYY-MM-DD.md`.
+4. Preserve frontmatter and `[[Wiki Links]]`, and verify both pages after editing.
+
+The SilverBullet space is synchronized storage, not a Git checkout of this repository. Never copy secrets or page content from this repo into the space.
 
 ## Do not
 
@@ -100,7 +157,7 @@ Message routing, the storage layout, and the package map are in [docs/architectu
 - Share detection only sees in-page `getDisplayMedia` calls.
 - Frames that are not the top frame cannot clear saved blurs. They clear their own on-screen blurs only.
 - The Chrome permission prompt and some popup clicks cannot be automated. Test them by hand.
-- Extension icons are not added yet. The Chrome Web Store requires them before publishing.
+- The extension icon lives in `assets/icon.svg`, with PNG sizes in `assets/icons/` made by `node scripts/icons.mjs`. It needs ImageMagick (`magick`).
 - The donation URL in `src/shared/constants.ts` is a placeholder.
 
 ## Writing style for docs
