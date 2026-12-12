@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest';
-import { parseChangelog, renderRelease, requiredBump } from '../../scripts/lib/changelog.mjs';
+import { parseChangelog, renderRelease, requiredBump, extractReleaseNotes } from '../../scripts/lib/changelog.mjs';
 
 const valid = [
   '# Changelog',
@@ -112,6 +112,17 @@ describe('link definitions', () => {
     const rendered = renderRelease(text, '0.1.1', '2026-03-03');
     expect(rendered.endsWith('[Unreleased]: https://example.com/r/compare/v0.1.1...HEAD\n[0.1.1]: https://example.com/r/compare/v0.1.0...v0.1.1\n[0.1.0]: https://example.com/r/releases/tag/v0.1.0\n')).toBe(true);
     expect(parseChangelog(rendered).errors).toEqual([]);
+  });
+});
+
+describe('extractReleaseNotes', () => {
+  it('returns only the requested version section without the heading', () => {
+    const notes = extractReleaseNotes(valid, '0.2.0');
+    expect(notes).toBe('### Added\n\n- Profiles can be sorted.\n  The list keeps the order you choose.\n\n### Removed\n\n- **BREAKING:** The old export format is gone.\n');
+  });
+
+  it('rejects a version that is not in the changelog', () => {
+    expect(() => extractReleaseNotes(valid, '9.9.9')).toThrow('no release section');
   });
 });
 

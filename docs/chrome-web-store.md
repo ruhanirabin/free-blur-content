@@ -73,6 +73,6 @@ Publishing requires a Chrome Web Store developer account. Registration has a one
 ## Before submitting
 
 - Replace the donation placeholder in `src/shared/constants.ts`.
-- Add store icons and screenshots.
+- Add screenshots. The store icon comes from `assets/icons/icon-128.png`.
 - Complete the manual checks listed in the README.
 - Confirm the permission justifications and data-use answers against the current form.

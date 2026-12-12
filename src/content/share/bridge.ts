@@ -2,6 +2,7 @@
 import { SHARE_ENDED_EVENT, SHARE_STARTED_EVENT } from '../../shared/constants';
 import { sendMessage } from '../../shared/messages';
 import type { Settings, SiteState } from '../../shared/types';
+import { isHostExcluded } from '../../shared/exclusions';
 import type { BlurEngine } from '../engine';
 import { getSettings } from '../../storage/settings';
 import { getSiteState } from '../../storage/site';
@@ -10,6 +11,7 @@ const VEIL_TAG = 'fbc-share-veil';
 const VEIL_LABEL = 'Protecting sensitive content';
 const VEIL_FAILSAFE_MS = 3000;
 const VEIL_COOLDOWN_MS = 10000;
+const SHARE_HEARTBEAT_MS = 15_000;
 const HANDLER_ERROR = 'Free Blur Content: share bridge handler failed.';
 const SHEET_CSS = ':host{background:rgba(9,9,11,0.82)}.label{color:#f5f5f4;font:500 15px/1.4 system-ui,-apple-system,sans-serif;letter-spacing:0.01em;padding:12px 22px;border-radius:10px;background:rgba(0,0,0,0.55);border:1px solid rgba(255,255,255,0.18)}';
 const LABEL_INLINE_CSS = 'color:#f5f5f4;font:500 15px/1.4 system-ui,-apple-system,sans-serif;letter-spacing:0.01em;padding:12px 22px;border-radius:10px;background:rgba(0,0,0,0.55);border:1px solid rgba(255,255,255,0.18)';
@@ -37,6 +39,7 @@ export function initShareBridge(engine: BlurEngine): void {
   let sessionId = 0;
   let shareEnabledAutoDetect = false;
   let holdOnShareKnown: boolean | null = null;
+  let shareHeartbeatTimer: number | undefined;
   let disposed = false;
   let queue: Promise<void> = Promise.resolve();
 
@@ -90,6 +93,29 @@ export function initShareBridge(engine: BlurEngine): void {
     veilTimer = window.setTimeout(releaseVeil, VEIL_FAILSAFE_MS);
   };
 
+  const stopShareHeartbeat = (): void => {
+    if (shareHeartbeatTimer === undefined) return;
+    window.clearInterval(shareHeartbeatTimer);
+    shareHeartbeatTimer = undefined;
+  };
+
+  const reportShareStarted = (): void => {
+    void sendMessage({ type: 'share:started', origin: location.origin });
+    if (shareHeartbeatTimer !== undefined) return;
+    shareHeartbeatTimer = window.setInterval(() => {
+      if (!sessionActive) {
+        stopShareHeartbeat();
+        return;
+      }
+      void sendMessage({ type: 'share:started', origin: location.origin });
+    }, SHARE_HEARTBEAT_MS);
+  };
+
+  const reportShareEnded = (): void => {
+    stopShareHeartbeat();
+    void sendMessage({ type: 'share:ended', origin: location.origin });
+  };
+
   const scanAndRelease = (token: number): void => {
     engine.scan().then(
       () => {
@@ -115,12 +141,19 @@ export function initShareBridge(engine: BlurEngine): void {
     } catch {
       holdOnShareKnown = null;
       showVeil();
-      void sendMessage({ type: 'share:started', origin });
+      reportShareStarted();
       return;
     }
     if (disposed) return;
     const [site, settings] = loaded;
     holdOnShareKnown = settings.holdOnShare;
+    if (isHostExcluded(location.hostname, settings.excludedHosts)) {
+      sessionActive = false;
+      shareEnabledAutoDetect = false;
+      releaseVeil();
+      engine.disable();
+      return;
+    }
     const shareDetection = site.shareDetection ?? settings.shareDetection;
     if (!shareDetection) {
       sessionActive = false;
@@ -129,7 +162,8 @@ export function initShareBridge(engine: BlurEngine): void {
       if ((site.autoDetect ?? settings.autoDetect) === false) engine.disable();
       return;
     }
-    void sendMessage({ type: 'share:started', origin });
+    shareEnabledAutoDetect = true;
+    reportShareStarted();
     if (!settings.holdOnShare) {
       releaseVeil();
       return;
@@ -149,7 +183,7 @@ export function initShareBridge(engine: BlurEngine): void {
     shareEnabledAutoDetect = false;
     releaseVeil();
     const origin = location.origin;
-    void sendMessage({ type: 'share:ended', origin });
+    reportShareEnded();
     let loaded: [SiteState, Settings];
     try {
       loaded = await Promise.all([getSiteState(origin), getSettings()]);
@@ -183,6 +217,9 @@ export function initShareBridge(engine: BlurEngine): void {
 
   teardown = () => {
     disposed = true;
+    if (shareHeartbeatTimer !== undefined) reportShareEnded();
+    sessionActive = false;
+    shareEnabledAutoDetect = false;
     window.removeEventListener(SHARE_STARTED_EVENT, onStarted);
     window.removeEventListener(SHARE_ENDED_EVENT, onEnded);
     if (veilTimer !== undefined) {
@@ -200,4 +237,9 @@ export function initShareBridge(engine: BlurEngine): void {
     }
     queue = Promise.resolve();
   };
+}
+
+export function stopShareBridge(): void {
+  teardown?.();
+  teardown = null;
 }

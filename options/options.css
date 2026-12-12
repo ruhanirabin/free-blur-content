@@ -154,3 +154,14 @@ button.danger {
 }
 .status[data-kind="error"] { color: #b3261e; }
 .status[data-kind="success"] { color: #1a7f37; }
+textarea {
+  font: inherit;
+  padding: 6px;
+  border-radius: 6px;
+  border: 1px solid rgba(128, 128, 128, 0.5);
+  background: transparent;
+  color: inherit;
+  max-width: 480px;
+  resize: vertical;
+  font-family: ui-monospace, monospace;
+}

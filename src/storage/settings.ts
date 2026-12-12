@@ -2,11 +2,21 @@
 import { CATEGORIES } from '../shared/types';
 import type { Category, CategoryToggles, Settings } from '../shared/types';
 import { DEFAULT_SETTINGS, STORAGE_KEYS } from '../shared/constants';
+import { normalizeHost, normalizeHosts } from '../shared/exclusions';
 import { get, set } from './chromeStorage';
 import { withLock } from './lock';
 import { assertWritableSchema } from './schema';
 
-const PATCHABLE_KEYS = ['autoDetect', 'style', 'strength', 'categories', 'holdOnShare', 'shareDetection'] as const;
+const PATCHABLE_KEYS = [
+  'autoDetect',
+  'style',
+  'strength',
+  'categories',
+  'holdOnShare',
+  'shareDetection',
+  'showToolbar',
+  'excludedHosts',
+] as const;
 const STYLES = ['blur', 'redact', 'transparent'] as const;
 const SETTINGS_LOCK = 'settings';
 
@@ -46,6 +56,8 @@ export async function getSettings(): Promise<Settings> {
     categories: mergeCategories(raw.categories),
     holdOnShare: typeof raw.holdOnShare === 'boolean' ? raw.holdOnShare : DEFAULT_SETTINGS.holdOnShare,
     shareDetection: typeof raw.shareDetection === 'boolean' ? raw.shareDetection : DEFAULT_SETTINGS.shareDetection,
+    showToolbar: typeof raw.showToolbar === 'boolean' ? raw.showToolbar : DEFAULT_SETTINGS.showToolbar,
+    excludedHosts: normalizeHosts(raw.excludedHosts),
   };
 }
 
@@ -70,6 +82,19 @@ export async function setSettings(patch: Partial<Settings>): Promise<Settings> {
     if (patch.shareDetection !== undefined) {
       if (typeof patch.shareDetection !== 'boolean') throw new Error('shareDetection must be a boolean.');
       next.shareDetection = patch.shareDetection;
+    }
+    if (patch.showToolbar !== undefined) {
+      if (typeof patch.showToolbar !== 'boolean') throw new Error('showToolbar must be a boolean.');
+      next.showToolbar = patch.showToolbar;
+    }
+    if (patch.excludedHosts !== undefined) {
+      if (!Array.isArray(patch.excludedHosts)) throw new Error('excludedHosts must be an array of hostnames.');
+      for (const entry of patch.excludedHosts) {
+        if (typeof entry !== 'string' || normalizeHost(entry) === null) {
+          throw new Error(`Invalid excluded hostname: ${String(entry)}`);
+        }
+      }
+      next.excludedHosts = normalizeHosts(patch.excludedHosts);
     }
     if (patch.style !== undefined) {
       if (typeof patch.style !== 'string' || !(STYLES as readonly string[]).includes(patch.style)) {

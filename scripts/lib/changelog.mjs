@@ -183,6 +183,22 @@ export function requiredBump(unreleasedBlock, currentVersion) {
   return level;
 }
 
+export function extractReleaseNotes(text, version) {
+  const lines = text.replace(/\r\n/g, '\n').split('\n');
+  const parsed = parseChangelog(text);
+  const release = parsed.releases.find((item) => item.version === version);
+  if (!release) {
+    throw new Error(`CHANGELOG.md has no release section for ${version}.`);
+  }
+  const start = release.line - 1;
+  let end = lines.findIndex((line, index) => index > start && line.startsWith('## '));
+  if (end === -1) end = lines.length;
+  const body = lines.slice(start + 1, end);
+  while (body.length > 0 && body[0].trim() === '') body.shift();
+  while (body.length > 0 && body.at(-1).trim() === '') body.pop();
+  return body.length > 0 ? `${body.join('\n')}\n` : '';
+}
+
 export function renderRelease(text, version, date) {
   const lines = text.replace(/\r\n/g, '\n').split('\n');
   const start = lines.findIndex((line) => /^## \[Unreleased\]\s*$/.test(line));

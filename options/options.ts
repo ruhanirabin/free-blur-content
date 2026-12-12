@@ -8,6 +8,7 @@ import { MAX_IMPORT_BYTES } from '../src/storage/profiles';
 import { byId, setStatus } from '../src/ui/dom';
 import { formatTime, formatError } from '../src/ui/format';
 import { nextDeleteConfirm } from '../src/ui/profiles';
+import { excludedCountLabel, parseExcludedHostsText } from '../src/ui/exclusions';
 
 const CATEGORY_META: Record<Category, { label: string; description: string; heuristic: boolean }> = {
   email: { label: 'Email addresses', description: 'Standard email addresses.', heuristic: false },
@@ -29,6 +30,10 @@ const CATEGORY_META: Record<Category, { label: string; description: string; heur
 const autoDetect = byId<HTMLInputElement>('auto-detect');
 const shareDetection = byId<HTMLInputElement>('share-detection');
 const holdOnShare = byId<HTMLInputElement>('hold-on-share');
+const showToolbar = byId<HTMLInputElement>('show-toolbar');
+const excludedHosts = byId<HTMLTextAreaElement>('excluded-hosts');
+const saveExcludedHosts = byId<HTMLButtonElement>('save-excluded-hosts');
+const excludedCount = byId<HTMLParagraphElement>('excluded-count');
 const styleSelect = byId<HTMLSelectElement>('style-select');
 const strengthRange = byId<HTMLInputElement>('strength-range');
 const strengthValue = byId<HTMLOutputElement>('strength-value');
@@ -231,6 +236,9 @@ async function loadSettings(): Promise<void> {
   autoDetect.checked = settings.autoDetect;
   shareDetection.checked = settings.shareDetection;
   holdOnShare.checked = settings.holdOnShare;
+  showToolbar.checked = settings.showToolbar;
+  excludedHosts.value = settings.excludedHosts.join('\n');
+  excludedCount.textContent = excludedCountLabel(settings.excludedHosts);
   styleSelect.value = settings.style;
   strengthRange.value = String(settings.strength);
   strengthValue.value = String(settings.strength);
@@ -255,6 +263,32 @@ shareDetection.addEventListener('change', () => {
 });
 holdOnShare.addEventListener('change', () => {
   void savePatch({ holdOnShare: holdOnShare.checked });
+});
+showToolbar.addEventListener('change', () => {
+  void savePatch({ showToolbar: showToolbar.checked });
+});
+
+excludedHosts.addEventListener('input', () => {
+  const parsed = parseExcludedHostsText(excludedHosts.value);
+  excludedCount.textContent = excludedCountLabel(parsed.hosts);
+});
+
+saveExcludedHosts.addEventListener('click', () => {
+  run(async () => {
+    const parsed = parseExcludedHostsText(excludedHosts.value);
+    if (parsed.invalid.length > 0) {
+      setStatus(statusEl, `Invalid host: ${parsed.invalid[0]}`, 'error');
+      return;
+    }
+    try {
+      settings = await setSettings({ excludedHosts: parsed.hosts });
+      excludedHosts.value = settings.excludedHosts.join('\n');
+      excludedCount.textContent = excludedCountLabel(settings.excludedHosts);
+      setStatus(statusEl, 'Saved.', 'success');
+    } catch (error) {
+      showError(error);
+    }
+  });
 });
 styleSelect.addEventListener('change', () => {
   void savePatch({ style: styleSelect.value as BlurStyle });

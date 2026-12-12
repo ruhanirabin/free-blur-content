@@ -6,6 +6,7 @@ import { getSiteState, setSiteState } from '../src/storage/site';
 import { byId, setStatus } from '../src/ui/dom';
 import { getActiveTabOrigin } from '../src/ui/activeTab';
 import { eligibleProfiles } from '../src/ui/profiles';
+import { hostFromOrigin, toggleExcludedHost } from '../src/ui/exclusions';
 import { formatError } from '../src/ui/format';
 
 const PERMISSION_ORIGINS = ['http://*/*', 'https://*/*'];
@@ -18,6 +19,9 @@ const siteAutoDetect = byId<HTMLInputElement>('site-auto-detect');
 const siteAutoDetectHint = byId<HTMLParagraphElement>('site-auto-detect-hint');
 const siteShare = byId<HTMLInputElement>('site-share');
 const siteShareHint = byId<HTMLParagraphElement>('site-share-hint');
+const siteExcluded = byId<HTMLInputElement>('site-excluded');
+const siteExcludedNote = byId<HTMLParagraphElement>('site-excluded-note');
+const openToolbarButton = byId<HTMLButtonElement>('open-toolbar');
 const styleSelect = byId<HTMLSelectElement>('style-select');
 const strengthRange = byId<HTMLInputElement>('strength-range');
 const strengthValue = byId<HTMLOutputElement>('strength-value');
@@ -35,6 +39,8 @@ const statusEl = byId<HTMLParagraphElement>('status');
 
 let origin: string | null = null;
 let settings: Settings | null = null;
+let pageUsable = false;
+let permissionGranted = false;
 
 function errorText(error: unknown): string {
   return error instanceof Error && error.message.length > 0 ? error.message : 'Something went wrong.';
@@ -48,7 +54,18 @@ function run(task: () => Promise<void>): void {
   void task().catch(showError);
 }
 
-function setPageEnabled(enabled: boolean): void {
+function currentHost(): string | null {
+  return hostFromOrigin(origin);
+}
+
+function isExcluded(): boolean {
+  const host = currentHost();
+  return host !== null && settings !== null && settings.excludedHosts.includes(host);
+}
+
+function applyInteractivity(): void {
+  const excluded = isExcluded();
+  const enabled = pageUsable && !excluded;
   for (const el of [
     blurSelectionButton,
     blurElementButton,
@@ -62,16 +79,25 @@ function setPageEnabled(enabled: boolean): void {
     profileNameInput,
     styleSelect,
     strengthRange,
+    openToolbarButton,
   ]) {
     el.disabled = !enabled;
   }
-}
-
-function setSiteTogglesEnabled(enabled: boolean): void {
-  siteAutoDetect.disabled = !enabled;
-  siteShare.disabled = !enabled;
-  siteAutoDetectHint.hidden = enabled;
-  siteShareHint.hidden = enabled;
+  const togglesEnabled = permissionGranted && pageUsable && !excluded;
+  siteAutoDetect.disabled = !togglesEnabled;
+  siteShare.disabled = !togglesEnabled;
+  if (excluded) {
+    siteAutoDetect.checked = false;
+    siteShare.checked = false;
+    siteAutoDetectHint.hidden = true;
+    siteShareHint.hidden = true;
+  } else {
+    siteAutoDetectHint.hidden = togglesEnabled;
+    siteShareHint.hidden = togglesEnabled;
+  }
+  siteExcluded.checked = excluded;
+  siteExcluded.disabled = !pageUsable || currentHost() === null;
+  siteExcludedNote.hidden = !excluded;
 }
 
 async function refreshPermission(): Promise<boolean> {
@@ -80,7 +106,8 @@ async function refreshPermission(): Promise<boolean> {
     ? 'Site access granted. Detection runs locally.'
     : 'Site access not granted. Auto-detect and share detection are off.';
   permissionButton.textContent = granted ? 'Remove site access' : 'Allow auto-detect on all sites';
-  setSiteTogglesEnabled(granted);
+  permissionGranted = granted;
+  applyInteractivity();
   return granted;
 }
 
@@ -99,6 +126,7 @@ async function loadSettings(): Promise<void> {
     return;
   }
   applySettings(result.data);
+  applyInteractivity();
 }
 
 async function refreshSiteToggles(): Promise<void> {
@@ -106,6 +134,7 @@ async function refreshSiteToggles(): Promise<void> {
   const site = await getSiteState(origin);
   siteAutoDetect.checked = site.autoDetect ?? settings.autoDetect;
   siteShare.checked = site.shareDetection ?? settings.shareDetection;
+  applyInteractivity();
 }
 
 async function updateSiteToggle(
@@ -140,7 +169,7 @@ async function refreshProfiles(): Promise<void> {
     applyProfileButton.disabled = true;
     return;
   }
-  applyProfileButton.disabled = origin === null;
+  applyProfileButton.disabled = origin === null || isExcluded();
   for (const profile of eligible) {
     const option = document.createElement('option');
     option.value = profile.id;
@@ -154,12 +183,11 @@ async function init(): Promise<void> {
   if (!origin) {
     originEl.textContent = 'No site';
     pageWarning.hidden = false;
-    setPageEnabled(false);
-    setSiteTogglesEnabled(false);
-    siteAutoDetectHint.hidden = true;
-    siteShareHint.hidden = true;
+    pageUsable = false;
+    applyInteractivity();
   } else {
     originEl.textContent = origin;
+    pageUsable = true;
   }
 
   await loadSettings();
@@ -185,6 +213,37 @@ siteAutoDetect.addEventListener('change', () => {
 });
 siteShare.addEventListener('change', () => {
   run(() => updateSiteToggle('shareDetection', siteShare.checked, siteShare));
+});
+
+siteExcluded.addEventListener('change', () => {
+  run(async () => {
+    const host = currentHost();
+    if (!host || !settings) {
+      siteExcluded.checked = false;
+      return;
+    }
+    const previous = settings.excludedHosts;
+    const next = toggleExcludedHost(previous, host, siteExcluded.checked);
+    const result = await sendMessage({ type: 'settings:set', patch: { excludedHosts: next } });
+    if (!result.ok) {
+      siteExcluded.checked = !siteExcluded.checked;
+      setStatus(statusEl, formatError(result), 'error');
+      return;
+    }
+    settings = result.data;
+    applyInteractivity();
+  });
+});
+
+openToolbarButton.addEventListener('click', () => {
+  run(async () => {
+    const result = await sendMessage({ type: 'toolbar:show' });
+    if (!result.ok) {
+      setStatus(statusEl, formatError(result), 'error');
+      return;
+    }
+    window.close();
+  });
 });
 
 styleSelect.addEventListener('change', () => {

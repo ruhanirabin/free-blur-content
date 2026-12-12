@@ -28,5 +28,6 @@ export interface ParsedChangelog {
 
 export declare const SECTION_ORDER: readonly string[];
 export declare function parseChangelog(text: string): ParsedChangelog;
+export declare function extractReleaseNotes(text: string, version: string): string;
 export declare function requiredBump(unreleasedBlock: ChangelogBlock, currentVersion: string): BumpLevel | null;
 export declare function renderRelease(text: string, version: string, date: string): string;

@@ -8,9 +8,9 @@ Free Blur Content is a Manifest V3 extension. It has a service worker, two conte
 | --- | --- |
 | `src/shared/` | Contracts shared by every context: `types.ts` (categories, matches, blur records, settings, profiles), `messages.ts` (the typed message union and the `sendMessage` helper), and `constants.ts` (storage keys, default settings, the share event names, and `DONATION_URL`). |
 | `src/detectors/` | Pure detector functions with no DOM access. `index.ts` runs the enabled detectors, drops overlapping matches (longest first), and returns the rest in order. |
-| `src/content/` | The blur engine and the DOM work: `engine.ts` (scan, add, remove, clear, pick, auto-detect on and off, and the debounced MutationObserver), `dom.ts` (text node walking, range wrapping and unwrapping, selectors, and the FNV-1a fingerprint), `styles.ts` (the adopted stylesheet), `pick.ts` (element and region picker), and `index.ts` (the content script entry, its message handler, and storage change handling). |
+| `src/content/` | The blur engine and the DOM work: `engine.ts` (scan, add, remove, clear, suspend for exclusions, pick, auto-detect on and off, and the debounced MutationObserver), `dom.ts` (text node walking, range wrapping and unwrapping, selectors, the FNV-1a fingerprint, and rendered-blur helpers), `styles.ts` (the adopted stylesheet), `pick.ts` (element and region picker), `toolbar.ts` (the hidden-by-default floating bar), `edit.ts` (the outline layer shown while the toolbar is open), and `index.ts` (the content script entry, its exclusion gate, its message handler, and storage change handling). |
 | `src/content/share/` | Screen-share automation. `main-world.ts` runs in the MAIN world and wraps `navigator.mediaDevices.getDisplayMedia`. It dispatches `fbc:share-started` and `fbc:share-ended`. `bridge.ts` runs in the isolated world. It listens for those events, shows the veil, runs the scan, and sends `share:started` and `share:ended`. |
-| `src/background/` | The service worker. `index.ts` registers listeners for messages, commands, context menus, permissions, and tab events. `router.ts` dispatches messages. `tabMessaging.ts` sends messages to tabs and handles missing receivers. `registration.ts` registers content scripts. `applyProfile.ts` applies and cycles profiles. `badge.ts` manages the LIVE badge. |
+| `src/background/` | The service worker. `index.ts` wires listeners for messages, commands, context menus, permissions, storage changes, and tab events. `actions.ts` holds the command, context-menu, and tab handlers. `router.ts` dispatches messages. `tabMessaging.ts` sends messages to tabs and handles missing receivers. `registration.ts` registers content scripts and applies `excludeMatches` from the excluded sites setting. `applyProfile.ts` applies and cycles profiles. `badge.ts` manages the LIVE badge and the blur count badge, with LIVE taking priority. `frameCounts.ts` sums per-frame blur counts for a tab. |
 | `src/storage/` | Typed access to `chrome.storage.local`: `chromeStorage.ts` (the get and set wrapper), `settings.ts`, `site.ts` (per-origin state under `site:<origin>`), and `profiles.ts` (the profile store, schema v1, import and export validation, and cycling). |
 | `popup/` | The toolbar popup. Plain TypeScript and HTML, with no framework and no inline script. It reads the active tab's origin from `src/ui/activeTab.ts`. |
 | `options/` | The options page. Global settings, category toggles, profile management, and the donation link. |
@@ -20,7 +20,7 @@ Free Blur Content is a Manifest V3 extension. It has a service worker, two conte
 
 | Key | Owner | Contents |
 | --- | --- | --- |
-| `settings` | `src/storage/settings.ts` | Global settings. |
+| `settings` | `src/storage/settings.ts` | Global settings, including the excluded host list and the toolbar auto-open flag. |
 | `site:<origin>` | `src/storage/site.ts` | Blur records and the optional per-site `autoDetect` and `shareDetection` overrides. |
 | `profiles` | `src/storage/profiles.ts` | Profile store: profiles and `lastAppliedId`. |
 
@@ -42,7 +42,11 @@ Messages are typed in `src/shared/messages.ts`. Every response is an `ApiResult`
 | `blur:remove` | Handled by the router and the content script. No shipped UI sends it. | service worker, then broadcast | every frame of the active tab |
 | `blur:clear` | popup (**Remove all blur on this page**) | service worker, then broadcast | every frame of the active tab. Only the top frame writes saved site state. |
 | `scan:run` | popup (**Run scan now**) | service worker, then `tabs.sendMessage` with `frameId: 0` | active tab, top frame. The scan result comes from the top frame. |
-| `share:started`, `share:ended` | content script bridge (`share/bridge.ts`) | service worker sets or clears the LIVE badge on `sender.tab` | the sending tab |
+| `share:started`, `share:ended` | content script bridge (`share/bridge.ts`) | service worker sets or clears the LIVE badge on `sender.tab`; the bridge reasserts `share:started` every 15 seconds during an active share | the sending tab |
+| `toolbar:show` | popup (**Open toolbar**), the `open-toolbar` shortcut, and the **Open toolbar** context menu item | service worker, then `sendToTab` with `frameId: 0` | active tab, top frame |
+| `blur:stats` | content script, after rendered-blur changes and on a 15-second heartbeat | service worker, `frameCounts.ts` sums per-frame counts and updates the count badge | storage only |
+
+`toolbar:show` and `blur:stats` never touch storage. The toolbar's open state lives only in the top-frame content script. Frame counts live in service-worker memory and are rebuilt from live frames' 15-second heartbeats after a worker restart.
 
 Popup and options requests have no `sender.tab`. Requests that come from a tab have one.
 

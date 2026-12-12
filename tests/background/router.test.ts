@@ -353,3 +353,54 @@ describe('router', () => {
     expect(action.setBadgeText).toHaveBeenLastCalledWith({ tabId: 42, text: '' });
   });
 });
+
+describe('router blur:stats and toolbar:show', () => {
+  it('aggregates blur:stats counts across frames into the badge', async () => {
+    const action = mock.chrome.action as { setBadgeText: ReturnType<typeof vi.fn> };
+    const frameA = { tab: { id: 9001 }, frameId: 0 } as chrome.runtime.MessageSender;
+    const frameB = { tab: { id: 9001 }, frameId: 2 } as chrome.runtime.MessageSender;
+    await handleMessage({ type: 'blur:stats', count: 2 }, frameA);
+    expect(action.setBadgeText).toHaveBeenLastCalledWith({ tabId: 9001, text: '2' });
+    await handleMessage({ type: 'blur:stats', count: 3 }, frameB);
+    expect(action.setBadgeText).toHaveBeenLastCalledWith({ tabId: 9001, text: '5' });
+    await handleMessage({ type: 'blur:stats', count: 0 }, frameB);
+    expect(action.setBadgeText).toHaveBeenLastCalledWith({ tabId: 9001, text: '2' });
+  });
+
+  it('clamps invalid blur:stats payloads instead of throwing', async () => {
+    const sender = { tab: { id: 9002 }, frameId: 0 } as chrome.runtime.MessageSender;
+    const result = await handleMessage({ type: 'blur:stats', count: Number.NaN }, sender);
+    expect(result.ok).toBe(true);
+    const negative = await handleMessage({ type: 'blur:stats', count: -4 }, sender);
+    expect(negative.ok).toBe(true);
+  });
+
+  it('toolbar:show forwards to the active tab frame 0 and returns {}', async () => {
+    const { sendMessage } = tabsMock();
+    sendMessage.mockResolvedValue({});
+    const result = await handleMessage({ type: 'toolbar:show' }, sender);
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.data).toEqual({});
+    const calls = sendMessage.mock.calls.filter(([, msg]) => (msg as { type?: string }).type === 'toolbar:show');
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.[0]).toBe(1);
+    expect(calls[0]?.[2]).toEqual({ frameId: 0 });
+  });
+
+  it('toolbar:show surfaces an error when the page cannot be reached', async () => {
+    const { sendMessage } = tabsMock();
+    sendMessage.mockRejectedValue(new Error('Could not establish connection. Receiving end does not exist.'));
+    const result = await handleMessage({ type: 'toolbar:show' }, sender);
+    expect(result.ok).toBe(false);
+  });
+
+  it('share:ended restores the aggregated count badge', async () => {
+    const action = mock.chrome.action as { setBadgeText: ReturnType<typeof vi.fn> };
+    const frame = { tab: { id: 9003 }, frameId: 0 } as chrome.runtime.MessageSender;
+    await handleMessage({ type: 'blur:stats', count: 4 }, frame);
+    await handleMessage({ type: 'share:started', origin: 'https://example.com' }, frame);
+    expect(action.setBadgeText).toHaveBeenLastCalledWith({ tabId: 9003, text: 'LIVE' });
+    await handleMessage({ type: 'share:ended', origin: 'https://example.com' }, frame);
+    expect(action.setBadgeText).toHaveBeenLastCalledWith({ tabId: 9003, text: '4' });
+  });
+});

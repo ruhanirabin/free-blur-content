@@ -13,6 +13,7 @@
       <header class="popup__header">
         <h1>Free Blur Content</h1>
         <p id="origin" class="origin">Loading…</p>
+        <button id="open-toolbar" type="button" class="primary">Open toolbar</button>
       </header>
 
       <p id="page-warning" class="warning" hidden>This page cannot be blurred.</p>
@@ -36,6 +37,12 @@
           <span>Share detection on this site</span>
         </label>
         <p id="site-share-hint" class="hint" hidden>Needs site access. Allow it above.</p>
+        <label class="toggle" for="site-excluded">
+          <input type="checkbox" id="site-excluded">
+          <span>Exclude this site</span>
+        </label>
+        <p id="site-excluded-hint" class="hint">Skips detection, the share veil, and the toolbar on this host.</p>
+        <p id="site-excluded-note" class="hint" hidden>This site is excluded. Detection, share veil, and the toolbar are off here.</p>
       </section>
 
       <section aria-labelledby="global-heading" class="card">

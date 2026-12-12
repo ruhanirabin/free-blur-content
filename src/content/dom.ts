@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Category } from '../shared/types';
 
+export const RENDERED_BLUR_SELECTOR = '[data-fbc],[data-fbc-element],.fbc-region';
+
 export const FNV_OFFSET = 0x811c9dc5;
 export const FNV_PRIME = 0x01000193;
 
@@ -134,4 +136,15 @@ export function unwrapAll(spans: Iterable<Element>): void {
 
 export function unwrapAllWithin(root: ParentNode): void {
   unwrapAll(root.querySelectorAll('[data-fbc]'));
+}
+
+export function renderedBlurId(element: Element): string | null {
+  if (element.hasAttribute('data-fbc')) return element.getAttribute('data-fbc-id');
+  if (element.hasAttribute('data-fbc-element')) return element.getAttribute('data-fbc-element');
+  if (element.classList.contains('fbc-region')) return element.getAttribute('data-fbc-id');
+  return null;
+}
+
+export function countRenderedBlurs(root: ParentNode = document): number {
+  return root.querySelectorAll(RENDERED_BLUR_SELECTOR).length;
 }

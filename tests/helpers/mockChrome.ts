@@ -34,7 +34,7 @@ export function createChromeMock(): ChromeMock {
     }),
   };
   const chrome = {
-    storage: { local: storageLocal },
+    storage: { local: storageLocal, onChanged: { addListener: vi.fn() } },
     permissions: {
       contains: vi.fn(async () => false),
       onAdded: { addListener: vi.fn() },

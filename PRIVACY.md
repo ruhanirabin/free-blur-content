@@ -17,7 +17,7 @@ To do its job, the extension reads some text from the pages where it runs:
 - **Selected text.** Blur selection reads the text you select in the top frame. If you blur it, the text is stored (see below).
 - **Password fields.** Password boxes are always blurred. The extension never reads what you typed in them.
 - **Screen-share events.** The extension sees that a page started a screen share and that the share ended. It does not capture, read, or record the shared screen.
-- **Your settings and profile actions.** Your switches, style, strength, and the profiles you save, rename, export, or import.
+- **Your settings and profile actions.** Your switches, style, strength, the excluded hostnames you enter, and the profiles you save, rename, export, or import.
 
 ## What is stored, and where
 
@@ -25,7 +25,7 @@ The extension stores everything in `chrome.storage.local`, which is part of your
 
 | Key | What it holds |
 | --- | --- |
-| `settings` | Global defaults. Covers auto-detect, share detection, the cover during a share, style, strength, and the category switches. |
+| `settings` | Global defaults. Covers auto-detect, share detection, the cover during a share, style, strength, the category switches, whether the floating toolbar opens on every page, and the list of excluded hostnames you chose. |
 | `site:<origin>` | Blur records for each site, and any per-site choices for auto-detect and share detection. |
 | `profiles` | Your saved profiles, the data format version, and the ID of the profile you applied last. |
 
@@ -55,8 +55,8 @@ The extension has no server. The source code has no code that sends data to one.
 | `storage` | Saves your settings, blurs, profiles, and per-site choices on your device. |
 | `activeTab` | Lets manual actions work on the tab you are using, after you click, press a shortcut, or use the right-click menu. This works without access to all sites. |
 | `scripting` | Loads the content script into a page when needed. Registers it for auto-detect and share detection after you grant access to all sites. |
-| `contextMenus` | Adds **Blur selection** and **Blur an element** to the right-click menu. |
-| `commands` | Registers the keyboard shortcuts `Alt+Shift+B` and `Alt+Shift+P`. |
+| `contextMenus` | Adds **Blur selection**, **Blur an element**, and **Open toolbar** to the right-click menu. |
+| `commands` | Registers the keyboard shortcuts `Alt+Shift+B`, `Alt+Shift+P`, and `Alt+Shift+T`. |
 | Optional: `http://*/*` and `https://*/*` | Lets auto-detect and share detection run on any http or https page. Chrome asks for this only when you turn it on. |
 
 The manifest does not request `<all_urls>` or `host_permissions`.

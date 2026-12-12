@@ -31,7 +31,9 @@ export function startPick(mode: 'element' | 'region', onDone: (result: PickResul
 
   const host = document.documentElement;
   overlay.appendChild(highlight);
-  host.appendChild(overlay);
+  const toolbar = host.querySelector('fbc-toolbar');
+  if (toolbar) host.insertBefore(overlay, toolbar);
+  else host.appendChild(overlay);
 
   let finished = false;
   let dragging = false;

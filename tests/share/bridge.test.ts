@@ -17,7 +17,7 @@ vi.mock('../../src/storage/site', () => ({
 
 import { getSettings } from '../../src/storage/settings';
 import { getSiteState } from '../../src/storage/site';
-import { initShareBridge } from '../../src/content/share/bridge';
+import { initShareBridge, stopShareBridge } from '../../src/content/share/bridge';
 
 const getSettingsMock = vi.mocked(getSettings);
 const getSiteStateMock = vi.mocked(getSiteState);
@@ -34,6 +34,8 @@ const BASE_SETTINGS: Settings = {
   },
   holdOnShare: true,
   shareDetection: true,
+  showToolbar: false,
+  excludedHosts: [],
 };
 
 const BASE_SITE: SiteState = { schemaVersion: 1, blurs: [] };
@@ -97,6 +99,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  stopShareBridge();
   vi.runOnlyPendingTimers();
   vi.useRealTimers();
   vi.unstubAllGlobals();
@@ -155,6 +158,39 @@ describe('share bridge started', () => {
     expect(sendMessageMock).toHaveBeenCalledWith({ type: 'share:started', origin: location.origin });
     expect(enable).toHaveBeenCalledTimes(1);
     expect(scan).toHaveBeenCalledTimes(1);
+  });
+
+  it('refreshes the background LIVE state during a long share and stops after share end', async () => {
+    mockStorage({ shareDetection: true, holdOnShare: false }, {});
+    const { engine } = makeEngine();
+    initShareBridge(engine);
+
+    dispatchStarted();
+    await flush();
+    expect(startedCount()).toBe(1);
+
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(startedCount()).toBe(2);
+
+    dispatchEnded();
+    await flush();
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(startedCount()).toBe(2);
+  });
+
+  it('ends the badge session and stops heartbeats when the bridge is suspended', async () => {
+    mockStorage({ shareDetection: true, holdOnShare: false }, {});
+    const { engine } = makeEngine();
+    initShareBridge(engine);
+
+    dispatchStarted();
+    await flush();
+    expect(startedCount()).toBe(1);
+
+    stopShareBridge();
+    expect(sendMessageMock).toHaveBeenCalledWith({ type: 'share:ended', origin: location.origin });
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(startedCount()).toBe(1);
   });
 
   it('shows the veil while scanning and removes it once scan resolves', async () => {
@@ -244,6 +280,20 @@ describe('share bridge started', () => {
     expect(veilCount()).toBe(0);
     expect(enable).toHaveBeenCalledTimes(1);
     expect(disable).not.toHaveBeenCalled();
+  });
+
+  it('ignores shares on an excluded host and drops the veil', async () => {
+    mockStorage({ shareDetection: true, holdOnShare: true, excludedHosts: ['localhost'] }, {});
+    const { engine, disable, scan } = makeEngine();
+    initShareBridge(engine);
+
+    dispatchStarted();
+    await flush();
+
+    expect(veilCount()).toBe(0);
+    expect(startedCount()).toBe(0);
+    expect(disable).toHaveBeenCalledTimes(1);
+    expect(scan).not.toHaveBeenCalled();
   });
 
   it('ends the session when shareDetection is disabled per site', async () => {

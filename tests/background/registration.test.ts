@@ -56,8 +56,42 @@ describe('syncContentScripts', () => {
     expect(updated.map((s) => s.id).sort()).toEqual(['fbc-content', 'fbc-share-main']);
   });
 
-  it('unregisters both scripts when permission is missing', async () => {
-    (mock.chrome.permissions as { contains: ReturnType<typeof vi.fn> }).contains.mockResolvedValue(false);
+  it('applies excludeMatches from the excluded hosts setting', async () => {
+    (mock.chrome.permissions as { contains: ReturnType<typeof vi.fn> }).contains.mockResolvedValue(true);
+    mock.store.set('settings', { schemaVersion: 1, excludedHosts: ['mail.google.com', 'bad host'] });
+    scripting().getRegisteredContentScripts.mockResolvedValue([]);
+    await syncContentScripts();
+    const arg = scripting().registerContentScripts.mock.calls[0]?.[0] as Array<Record<string, unknown>>;
+    expect(arg).toHaveLength(2);
+    for (const script of arg) {
+      expect(script.excludeMatches).toEqual(['*://mail.google.com/*']);
+    }
+  });
+
+  it('clears excludeMatches when the last excluded host is removed', async () => {
+    (mock.chrome.permissions as { contains: ReturnType<typeof vi.fn> }).contains.mockResolvedValue(true);
+    mock.store.set('settings', { schemaVersion: 1, excludedHosts: [] });
+    scripting().getRegisteredContentScripts.mockResolvedValue([{ id: 'fbc-content' }, { id: 'fbc-share-main' }]);
+    await syncContentScripts();
+    const updated = scripting().updateContentScripts.mock.calls[0]?.[0] as Array<Record<string, unknown>>;
+    expect(updated).toHaveLength(2);
+    for (const script of updated) expect(script.excludeMatches).toEqual([]);
+  });
+
+  it('does not register scripts when settings cannot be read', async () => {
+    (mock.chrome.permissions as { contains: ReturnType<typeof vi.fn> }).contains.mockResolvedValue(true);
+    (mock.chrome.storage as { local: { get: ReturnType<typeof vi.fn> } }).local.get.mockRejectedValue(
+      new Error('storage unavailable'),
+    );
+    scripting().getRegisteredContentScripts.mockResolvedValue([]);
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await syncContentScripts();
+    expect(scripting().registerContentScripts).not.toHaveBeenCalled();
+    expect(error).toHaveBeenCalledWith('Free Blur Content could not update its content script registration.');
+    error.mockRestore();
+  });
+
+  it('unregisters both scripts when permission is missing', async () => {    (mock.chrome.permissions as { contains: ReturnType<typeof vi.fn> }).contains.mockResolvedValue(false);
     await syncContentScripts();
     expect(scripting().unregisterContentScripts).toHaveBeenCalledWith({ ids: ['fbc-content', 'fbc-share-main'] });
     expect(scripting().registerContentScripts).not.toHaveBeenCalled();

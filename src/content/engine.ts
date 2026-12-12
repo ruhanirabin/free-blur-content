@@ -37,8 +37,10 @@ export interface BlurEngine {
   add(blur: NewBlur): Promise<BlurRecord>;
   remove(id: string): Promise<void>;
   clear(): Promise<void>;
+  suspend(): void;
   list(): BlurRecord[];
   pick(mode: 'element' | 'region'): void;
+  cancelPick(): void;
   isScanned(): boolean;
 }
 
@@ -46,6 +48,7 @@ export interface BlurEngineOptions {
   detect?: DetectFn;
   isTopFrame?: () => boolean;
   origin?: () => string;
+  onRenderedChange?: () => void;
 }
 
 interface SpanEntry {
@@ -96,6 +99,7 @@ export function createBlurEngine(options: BlurEngineOptions = {}): BlurEngine {
   let autoDetectTouched = false;
   let scanned = false;
   let observer: MutationObserver | null = null;
+  let resizeAttached = false;
   let regionHost: HTMLElement | null = null;
   let pickCleanup: (() => void) | null = null;
   let applying = false;
@@ -104,6 +108,7 @@ export function createBlurEngine(options: BlurEngineOptions = {}): BlurEngine {
   let pendingNodes: Node[] = [];
   let scanTail: Promise<void> = Promise.resolve();
   let queuedScan: Promise<ScanResult> | null = null;
+  let lifecycleVersion = 0;
   const appliedSpans = new Map<HTMLSpanElement, SpanEntry>();
   let processedText = new WeakMap<Text, string>();
   let processedSignature = '';
@@ -115,6 +120,10 @@ export function createBlurEngine(options: BlurEngineOptions = {}): BlurEngine {
 
   const reportFailure = (): void => {
     console.error('Free Blur Content: failed to save blurs');
+  };
+
+  const notifyRenderedChange = (): void => {
+    options.onRenderedChange?.();
   };
 
   async function readSiteState(): Promise<SiteState> {
@@ -543,9 +552,11 @@ export function createBlurEngine(options: BlurEngineOptions = {}): BlurEngine {
   }
 
   async function applyAll(runAuto: boolean): Promise<ScanResult> {
+    const version = lifecycleVersion;
     ensureStyles();
     if (!settings) settings = await getSettings();
     const site = await readSiteState();
+    if (version !== lifecycleVersion) return { applied: 0, skipped: 0 };
     if (!autoDetectTouched) autoDetect = site.autoDetect ?? settings.autoDetect;
     if (!isOpaqueOrigin()) records = site.blurs;
     const categories = effectiveCategories();
@@ -608,6 +619,7 @@ export function createBlurEngine(options: BlurEngineOptions = {}): BlurEngine {
     } finally {
       applying = false;
       discardObserverRecords();
+      notifyRenderedChange();
     }
     return { applied, skipped };
   }
@@ -616,8 +628,9 @@ export function createBlurEngine(options: BlurEngineOptions = {}): BlurEngine {
     if (queuedScan) return queuedScan;
     const run = scanTail.then(async () => {
       queuedScan = null;
+      const version = lifecycleVersion;
       const result = await applyAll(true);
-      scanned = true;
+      if (version === lifecycleVersion) scanned = true;
       return result;
     });
     queuedScan = run;
@@ -695,6 +708,7 @@ export function createBlurEngine(options: BlurEngineOptions = {}): BlurEngine {
     } finally {
       applying = false;
       discardObserverRecords();
+      notifyRenderedChange();
     }
   }
 
@@ -705,14 +719,20 @@ export function createBlurEngine(options: BlurEngineOptions = {}): BlurEngine {
   }
 
   async function start(): Promise<void> {
-    settings = await getSettings();
+    const version = ++lifecycleVersion;
+    const loadedSettings = await getSettings();
     const site = await readSiteState();
+    if (version !== lifecycleVersion) return;
+    settings = loadedSettings;
     if (!isOpaqueOrigin()) records = site.blurs;
     autoDetect = site.autoDetect ?? settings.autoDetect;
     autoDetectTouched = true;
     ensureStyles();
     startObserver();
-    window.addEventListener('resize', handleResize, { passive: true });
+    if (!resizeAttached) {
+      window.addEventListener('resize', handleResize, { passive: true });
+      resizeAttached = true;
+    }
     if (autoDetect) {
       await scan();
     } else {
@@ -726,6 +746,7 @@ export function createBlurEngine(options: BlurEngineOptions = {}): BlurEngine {
       if (record.kind === 'region') renderRegion(record);
     }
     discardObserverRecords();
+    notifyRenderedChange();
   };
 
   function enable(): void {
@@ -743,9 +764,33 @@ export function createBlurEngine(options: BlurEngineOptions = {}): BlurEngine {
     for (const span of spans) appliedSpans.delete(span);
     unwrapAll(spans);
     discardObserverRecords();
+    notifyRenderedChange();
+  }
+
+  function suspend(): void {
+    lifecycleVersion += 1;
+    observer?.disconnect();
+    observer = null;
+    if (debounceTimer) clearTimeout(debounceTimer);
+    if (maxWaitTimer) clearTimeout(maxWaitTimer);
+    debounceTimer = null;
+    maxWaitTimer = null;
+    pendingNodes = [];
+    if (resizeAttached) {
+      window.removeEventListener('resize', handleResize);
+      resizeAttached = false;
+    }
+    cancelPick();
+    autoDetect = false;
+    autoDetectTouched = true;
+    scanned = false;
+    clearAllDomEffects();
+    discardObserverRecords();
+    notifyRenderedChange();
   }
 
   async function add(blur: NewBlur): Promise<BlurRecord> {
+    const version = lifecycleVersion;
     const record: BlurRecord = {
       ...blur,
       strength: clampStrength(blur.strength),
@@ -755,19 +800,29 @@ export function createBlurEngine(options: BlurEngineOptions = {}): BlurEngine {
     const next = [...records, record];
     await persistRecords(next);
     records = next;
+    if (version !== lifecycleVersion) {
+      notifyRenderedChange();
+      return record;
+    }
     ensureStyles();
     if (record.kind === 'element') applyElementRecord(record);
     else if (record.kind === 'text') applyTextRecord(record, collectTextNodes(document));
     else if (record.kind === 'region') renderRegion(record);
     else if (record.kind === 'auto' && autoDetect) await scan();
     discardObserverRecords();
+    notifyRenderedChange();
     return record;
   }
 
   async function remove(id: string): Promise<void> {
+    const version = lifecycleVersion;
     const next = records.filter((record) => record.id !== id);
     await persistRecords(next);
     records = next;
+    if (version !== lifecycleVersion) {
+      notifyRenderedChange();
+      return;
+    }
     const spans = Array.from(document.querySelectorAll<HTMLSpanElement>(`[data-fbc-id="${CSS.escape(id)}"]`)).filter(
       (el) => el.hasAttribute('data-fbc'),
     );
@@ -781,6 +836,7 @@ export function createBlurEngine(options: BlurEngineOptions = {}): BlurEngine {
       if (el.classList.contains('fbc-region')) el.remove();
     });
     discardObserverRecords();
+    notifyRenderedChange();
   }
 
   async function clear(): Promise<void> {
@@ -790,14 +846,22 @@ export function createBlurEngine(options: BlurEngineOptions = {}): BlurEngine {
     autoDetectTouched = true;
     clearAllDomEffects();
     discardObserverRecords();
+    notifyRenderedChange();
   }
 
   function list(): BlurRecord[] {
     return [...records];
   }
 
+  function cancelPick(): void {
+    if (!pickCleanup) return;
+    const cleanup = pickCleanup;
+    pickCleanup = null;
+    cleanup();
+  }
+
   function pick(mode: 'element' | 'region'): void {
-    if (pickCleanup) pickCleanup();
+    cancelPick();
     pickCleanup = startPick(mode, (result) => {
       pickCleanup = null;
       if (!result) return;
@@ -818,5 +882,5 @@ export function createBlurEngine(options: BlurEngineOptions = {}): BlurEngine {
     return scanned;
   }
 
-  return { start, scan, enable, disable, add, remove, clear, list, pick, isScanned };
+  return { start, scan, enable, disable, add, remove, clear, suspend, list, pick, cancelPick, isScanned };
 }

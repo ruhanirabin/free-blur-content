@@ -36,6 +36,11 @@ for (const file of copies) {
   copyFileSync(join(root, file), join(outDir, file.split('/').pop() ?? file));
 }
 
+mkdirSync(join(outDir, 'icons'), { recursive: true });
+for (const size of [16, 32, 48, 128]) {
+  copyFileSync(join(root, 'assets', 'icons', `icon-${size}.png`), join(outDir, 'icons', `icon-${size}.png`));
+}
+
 const packageJson = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 const versionProblem = chromeVersionProblem(packageJson.version);
 if (versionProblem) {

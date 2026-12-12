@@ -6,6 +6,37 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-12
+
+### Added
+
+- A floating blur toolbar. It stays hidden until you open it from the popup, the right-click menu, or `Alt+Shift+T`. It shows how many blurs are active, and it can blur an element, a region, or your selection, run a scan, apply the next profile, or remove all blur.
+- Edit mode while the toolbar is open. Every blur gets an outline, and clicking an outline removes that blur.
+- A "Show the toolbar automatically" option. It is off by default, and when it is on the bar appears only in the top-level page, never inside embedded frames.
+- A live blur count on the extension icon. It sums the active blurs across the frames of a tab and shows `9+` above nine. During a screen share the red `LIVE` badge still wins.
+- An Excluded sites list in the options page and an "Exclude this site" switch in the popup. Excluded hosts match exactly, so `example.com` and `www.example.com` are separate entries.
+- An extension icon: a text field with its right half blurred. It shows in the toolbar, on the extensions page, and in the Chrome Web Store listing.
+- Tagged releases. Each `vX.Y.Z` tag publishes a GitHub Release with release notes taken from that version's changelog section and an installable ZIP built only from `dist/`.
+
+### Changed
+
+- The screen-share `LIVE` badge now hands the badge back to the blur count when the share ends, and badge flashes no longer replace `LIVE` during a share.
+- Blur counts now update when blurs change instead of running a full-page count on a short timer.
+- Excluding a site that is already open hides its blur effects and stops detection and share cover immediately. Saved blur records are kept, so the blurs return if you remove the exclusion.
+- The popup gains **Open toolbar** and the per-site exclusion switch. The options page gains the automatic toolbar switch and the excluded sites editor.
+
+### Fixed
+
+- Closing the toolbar with X now cancels an active element or region pick, and the picker overlay no longer covers the X button.
+- **Remove all** now clears blurs in every frame of the tab, not only the top frame, and the auto-detect toggle reflects that scanning is paused until you turn it back on.
+- The blur count drops a frame as soon as it unloads, and it recovers after a service-worker restart instead of staying stale.
+- Removing the last excluded host now clears the registered content-script exclusions, and a settings read failure no longer registers scripts without the exclusion list.
+- The edit outline updates in one pass, so large pages no longer trigger repeated layout work while the toolbar is open.
+
+### Security
+
+- Toolbar and edit-outline actions now require trusted clicks, so a page script cannot clear saved blurs through the open shadow root.
+
 ## [0.1.0] - 2026-12-12
 
 ### Added
@@ -18,5 +49,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 - An options page with global defaults, category switches, profile management, and an optional donation link.
 - Continuous integration for lint, typecheck, unit tests, build, the network audit, and the end-to-end tests.
 
-[Unreleased]: https://github.com/ruhanirabin/free-blur-content/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/ruhanirabin/free-blur-content/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/ruhanirabin/free-blur-content/compare/v0.1.0...v0.4.0
 [0.1.0]: https://github.com/ruhanirabin/free-blur-content/releases/tag/v0.1.0

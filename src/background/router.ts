@@ -22,7 +22,8 @@ import {
   UNREACHABLE_PAGE_ERROR,
 } from './tabMessaging';
 import { applyProfileToTab, cycleProfileToTab } from './applyProfile';
-import { setLiveBadge, clearBadge } from './badge';
+import { setLiveBadge, clearLiveBadge } from './badge';
+import { reportFrameCount } from './frameCounts';
 
 export type AnyMessageResponse = ResponseMap[MessageType];
 
@@ -121,7 +122,19 @@ async function dispatch(message: Message, sender: chrome.runtime.MessageSender):
       return {};
     }
     case 'share:ended': {
-      if (sender.tab?.id !== undefined) await clearBadge(sender.tab.id);
+      if (sender.tab?.id !== undefined) await clearLiveBadge(sender.tab.id);
+      return {};
+    }
+    case 'toolbar:show': {
+      const tabId = await targetTabId();
+      await ensureContent(tabId);
+      const raw = await sendToTab(tabId, message, 0);
+      return (unwrapTabResponse(raw) ?? {}) as ResponseMap['toolbar:show'];
+    }
+    case 'blur:stats': {
+      if (sender.tab?.id !== undefined) {
+        await reportFrameCount(sender.tab.id, sender.frameId ?? 0, message.count);
+      }
       return {};
     }
     default: {

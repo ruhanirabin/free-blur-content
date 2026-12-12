@@ -118,3 +118,19 @@ button:disabled {
 }
 .status[data-kind="error"] { color: #b3261e; }
 .status[data-kind="success"] { color: #1a7f37; }
+.popup__header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+button.primary {
+  background: #1a73e8;
+  border-color: #1a73e8;
+  color: #fff;
+  text-align: center;
+  font-weight: 600;
+}
+button.primary:hover:not(:disabled) {
+  background: #1765cc;
+  border-color: #1765cc;
+}

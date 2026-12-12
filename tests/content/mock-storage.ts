@@ -16,6 +16,8 @@ export const storageState = {
     },
     holdOnShare: true,
     shareDetection: true,
+    showToolbar: false,
+    excludedHosts: [],
   } as Settings,
 };
 

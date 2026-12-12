@@ -84,14 +84,14 @@ Sections go in this order. Added comes first, then Changed, Deprecated, Removed,
 
 ## Release steps
 
-1. Make sure `## [Unreleased]` lists every change a user would notice.
+1. Make sure `## [Unreleased]` lists every change a user would notice, grouped under the right section.
 2. Preview the release:
 
    ```sh
    npm run release -- minor --dry-run
    ```
 
-   Use `patch`, `major`, or an exact version such as `0.3.0` instead of `minor`.
+   Use `patch`, `major`, or an exact version such as `0.4.0` instead of `minor`.
 
 3. Create the release:
 
@@ -101,14 +101,28 @@ Sections go in this order. Added comes first, then Changed, Deprecated, Removed,
 
    The command checks the changelog and the required bump. It then runs `npm version`, which updates `package.json`, `package-lock.json`, and `manifest.json`. It writes the dated release section, and it runs the consistency check. If the changelog ends with compare links, the command also moves the `[Unreleased]` link and adds a link for the new version.
 
-4. Run the full check:
+4. Run the full check. It builds `dist/` and packages the installable ZIP:
 
    ```sh
    npm run check
+   npm run package
    ```
 
-5. Review the diff. Commit it as `chore(release): X.Y.Z`. Then create the tag `vX.Y.Z`, because the release command does not do either step.
-6. Build the package from a clean install with `npm ci` and `npm run build`.
+   `npm run package` writes `release/free-blur-content-X.Y.Z.zip`. The archive mirrors `dist/` only, with `manifest.json` at the root. Source files, `.git`, `.kilo`, tests, and tooling are never included, so the ZIP can be loaded directly through `chrome://extensions`.
+
+5. Review the diff. Commit it as `chore(release): X.Y.Z`. Then create the tag `vX.Y.Z`.
+6. Push the commit and the tag:
+
+   ```sh
+   git push origin main
+   git push origin vX.Y.Z
+   ```
+
+   The tag starts [`.github/workflows/release.yml`](../.github/workflows/release.yml). The workflow runs the checks, rebuilds the ZIP from `dist/`, writes release notes from that exact version's changelog section, and publishes a GitHub Release with the ZIP attached.
+
+7. The release is listed at `https://github.com/ruhanirabin/free-blur-content/releases`. The newest ZIP is always at `https://github.com/ruhanirabin/free-blur-content/releases/latest/download/free-blur-content-X.Y.Z.zip`. Browser installers and testers can load the ZIP through `chrome://extensions` after unzipping it.
+
+If the workflow fails, fix the cause and delete the tag before pushing it again. Do not create the GitHub Release by hand while a workflow run is in progress.
 
 ## Common failures
 

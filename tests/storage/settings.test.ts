@@ -38,6 +38,17 @@ describe('getSettings', () => {
     expect(settings.style).toBe('blur');
     expect(settings.autoDetect).toBe(true);
   });
+
+  it('normalizes stored excluded hosts and ignores invalid entries', async () => {
+    mock.store.set('settings', {
+      schemaVersion: 1,
+      showToolbar: 'yes',
+      excludedHosts: ['HTTPS://Mail.Google.com/inbox', 'bad host', 'example.com', 'example.com'],
+    });
+    const settings = await getSettings();
+    expect(settings.showToolbar).toBe(false);
+    expect(settings.excludedHosts).toEqual(['mail.google.com', 'example.com']);
+  });
 });
 
 describe('setSettings', () => {
@@ -78,6 +89,21 @@ describe('setSettings', () => {
     const settings = await getSettings();
     expect(settings.style).toBe('redact');
     expect(settings.strength).toBe(9);
+  });
+
+  it('saves showToolbar and normalized excluded hosts', async () => {
+    const next = await setSettings({
+      showToolbar: true,
+      excludedHosts: ['Example.com', 'https://mail.google.com/inbox'],
+    });
+    expect(next.showToolbar).toBe(true);
+    expect(next.excludedHosts).toEqual(['example.com', 'mail.google.com']);
+  });
+
+  it('rejects invalid excluded host entries and non-boolean showToolbar', async () => {
+    await expect(setSettings({ excludedHosts: ['bad host'] })).rejects.toThrow(/Invalid excluded hostname/);
+    await expect(setSettings({ excludedHosts: 'example.com' as never })).rejects.toThrow(/array/);
+    await expect(setSettings({ showToolbar: 'yes' as never })).rejects.toThrow(/boolean/);
   });
 });
 

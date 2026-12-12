@@ -30,6 +30,8 @@ Run these from the repository root. Use `npm ci` once after cloning.
 | `npm test` | After any change to logic in `src/`. |
 | `npm run check:version` | After any change to a version number or to the changelog. |
 | `npm run build` | Before the network audit or the end-to-end tests. Writes `dist/`. |
+| `npm run package` | After a build. Writes the installable `release/free-blur-content-X.Y.Z.zip` from `dist/` only. |
+| `npm run release -- <bump>` | To cut a version. Updates the version files and moves `[Unreleased]` into a dated section. |
 | `npm run audit:network` | After any change to `src/`, `popup/`, `options/`, or `manifest.json`. |
 | `npm run test:e2e` | After any change to `src/content/`, `src/background/`, `popup/`, `options/`, or `manifest.json`. Needs `dist/`. |
 
@@ -156,6 +158,9 @@ The SilverBullet space is synchronized storage, not a Git checkout of this repos
 - Element blurs store a 32-bit FNV-1a hash of the element text, not the text.
 - Share detection only sees in-page `getDisplayMedia` calls.
 - Frames that are not the top frame cannot clear saved blurs. They clear their own on-screen blurs only.
+- The floating toolbar is hidden by default and its open state is never persisted. X cancels an active pick, leaves edit mode, and hides the bar without removing blurs.
+- Excluded hosts match exactly, so `example.com` and `www.example.com` are separate entries. Excluding an already-running page suspends its effects without deleting saved blurs; a page loaded excluded needs reload after unexcluding.
+- Blur counts per tab are summed across frames in service-worker memory. After a worker restart, live frames republish their cached count on the 15-second heartbeat.
 - The Chrome permission prompt and some popup clicks cannot be automated. Test them by hand.
 - The extension icon lives in `assets/icon.svg`, with PNG sizes in `assets/icons/` made by `node scripts/icons.mjs`. It needs ImageMagick (`magick`).
 - The donation URL in `src/shared/constants.ts` is a placeholder.

@@ -18,7 +18,9 @@ export type Message =
   | { type: 'profile:delete'; profileId: string }
   | { type: 'profile:import'; json: string }
   | { type: 'profile:export'; profileId: string }
-  | { type: 'profile:cycle' };
+  | { type: 'profile:cycle' }
+  | { type: 'toolbar:show' }
+  | { type: 'blur:stats'; count: number };
 
 export type MessageType = Message['type'];
 
@@ -41,6 +43,8 @@ export interface ResponseMap {
   'profile:import': Profile;
   'profile:export': string;
   'profile:cycle': { profileId: string; name: string; applied: number; skipped: number } | null;
+  'toolbar:show': Record<string, never>;
+  'blur:stats': Record<string, never>;
 }
 
 const RESPONSE_TIMEOUT_MS = 15000;

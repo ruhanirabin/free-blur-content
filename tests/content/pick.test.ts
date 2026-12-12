@@ -34,6 +34,17 @@ describe('pick mode', () => {
     expect(document.querySelector('.fbc-pick-overlay')).toBeNull();
   });
 
+  it('keeps the toolbar above the picker overlay at the same maximum z-index', () => {
+    const toolbar = document.createElement('fbc-toolbar');
+    toolbar.style.position = 'fixed';
+    toolbar.style.zIndex = '2147483647';
+    document.documentElement.appendChild(toolbar);
+    cancel = startPick('element', vi.fn());
+    const overlay = document.querySelector<HTMLElement>('.fbc-pick-overlay');
+    expect(overlay?.style.zIndex).toBe('2147483647');
+    expect(Boolean(overlay && (overlay.compareDocumentPosition(toolbar) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+  });
+
   it('cancels on pagehide', () => {
     const done = vi.fn();
     cancel = startPick('element', done);

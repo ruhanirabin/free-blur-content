@@ -28,6 +28,8 @@ export interface Settings {
   categories: CategoryToggles;
   holdOnShare: boolean;
   shareDetection: boolean;
+  showToolbar: boolean;
+  excludedHosts: string[];
 }
 export interface SiteState {
   schemaVersion: 1;

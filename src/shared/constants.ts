@@ -34,4 +34,6 @@ export const DEFAULT_SETTINGS: Settings = {
   categories: DEFAULT_CATEGORIES,
   holdOnShare: true,
   shareDetection: true,
+  showToolbar: false,
+  excludedHosts: [],
 };

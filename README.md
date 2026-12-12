@@ -60,6 +60,20 @@ Use these when the automatic check misses something, or when you want to hide so
 - **Blur a region.** Open the popup and choose **Blur a region**. Drag a box over the area you want to hide.
 - **Remove all blur.** Open the popup and choose **Remove all blur on this page**. See [Remove all blur](#remove-all-blur) below.
 
+### Floating toolbar
+
+The toolbar is a small bar at the bottom of the page. It stays hidden until you open it, so it never shows up uninvited. Open it in one of three ways:
+
+- Choose **Open toolbar** in the popup.
+- Right-click the page and choose **Open toolbar**.
+- Press `Alt+Shift+T`.
+
+While it is open, the toolbar outlines every blur so you can see what is hidden. Click an outline to remove that blur. A blur you saved stays removed. Auto-detected text comes back on the next scan, so use **Remove all** if you want it gone and scanning paused. The bar shows how many blurs are active, and it has buttons for auto-detect, blurring an element, a region, or your selection, running a scan, applying the next profile, and removing all blur.
+
+The X button cancels an active element or region pick, leaves edit mode, and hides the bar. It does not remove any blur. The blurs stay exactly as they were. Nothing about the toolbar's open or closed state is saved, so a reload starts hidden again. If you want one toolbar on every tab, turn on **Show the toolbar automatically on every page** in the options page. It appears in the top-level page, not in embedded frames.
+
+The toolbar icon also shows how many blurs are active on the page. During a screen share the red `LIVE` badge takes priority, and the count comes back when the share ends.
+
 ### Screen-share helper
 
 Many web apps start a screen share by calling a browser function named `getDisplayMedia`. When a page calls it, the extension knows a share is starting.
@@ -91,8 +105,18 @@ Some blurs refer to a specific element on the page. If the page has changed, the
 
 Settings come in two levels:
 
-- **Global defaults.** Turn auto-detect, share detection, and the cover on or off. Choose the blur style (`blur`, `redact`, or `transparent`) and the strength (1 to 10). Turn each category on or off.
-- **Per site.** In the popup, you can turn auto-detect and share detection on or off for the current site. A per-site setting overrides the global default.
+- **Global defaults.** Turn auto-detect, share detection, and the cover on or off. Choose the blur style (`blur`, `redact`, or `transparent`) and the strength (1 to 10). Turn each category on or off. Choose whether the floating toolbar opens by itself on every page.
+- **Per site.** In the popup, you can turn auto-detect and share detection on or off for the current site, and exclude the site entirely. A per-site setting overrides the global default.
+
+### Excluded sites
+
+Some sites should never be touched. Add a host to the excluded sites list in the options page, or flip **Exclude this site** in the popup. On an excluded host the extension runs nothing: no detection, no share cover, no toolbar, and no badge. Matching is exact, so `example.com` and `www.example.com` are separate entries. Excluding a site in an already-running tab immediately hides its blur effects without deleting saved blur records. If a page loaded while it was excluded, reload that page after removing the exclusion to start the extension there.
+
+## Install a release
+
+Every tagged release is published with an installable ZIP. Download the newest one from the [releases page](https://github.com/ruhanirabin/free-blur-content/releases/latest), unzip it, then load it with **Load unpacked** as described in [Install from source](#install-from-source). The ZIP contains the built extension only, with `manifest.json` at its root. It has no source files, no `.git`, and no `.kilo` directory.
+
+To build the same ZIP yourself, run `npm run check` (or `npm run build` followed by `npm run package`). The result is `release/free-blur-content-X.Y.Z.zip`.
 
 ## Install from source
 
@@ -117,8 +141,9 @@ The `dist/` folder is created by the build. It is not stored in Git. After each 
 
 Click the toolbar icon to open the popup. It has these parts:
 
+- **Open toolbar.** Opens the floating toolbar on the current page.
 - **Site access.** Grants permission for auto-detect and share detection on all sites. This is optional. See [Permissions](#permissions).
-- **This site.** Turns auto-detect and share detection on or off for the current site.
+- **This site.** Turns auto-detect and share detection on or off for the current site, and excludes the site entirely.
 - **Blur style.** Sets the style and strength for new blurs.
 - **Actions.** Blurs the selection, an element, or a region, runs a scan now, or removes all blur on the page.
 - **Profiles.** Applies a profile, saves the current blurs, or applies the next profile.
@@ -127,7 +152,8 @@ Click the toolbar icon to open the popup. It has these parts:
 
 Open the options page from the extension's entry on `chrome://extensions`. It has:
 
-- Global defaults and the category switches.
+- Global defaults, the category switches, and the **Show the toolbar automatically** switch.
+- The excluded sites list, one host per line.
 - The installed version, shown in the footer.
 - The profile list, with rename, export, delete, and import.
 - A reference for the keyboard shortcuts.
@@ -137,6 +163,7 @@ Open the options page from the extension's entry on `chrome://extensions`. It ha
 
 - `Alt+Shift+B` blurs the current selection.
 - `Alt+Shift+P` applies the next profile for the current site.
+- `Alt+Shift+T` opens the floating toolbar.
 
 To change them, open `chrome://extensions/shortcuts`.
 
@@ -163,6 +190,8 @@ Read these before you rely on the extension in a meeting.
 - **Editable areas are skipped.** Text inside `contenteditable` regions, such as rich text editors, is not scanned. This avoids changing text while you type.
 - **Cross-origin iframes check themselves.** Each frame scans its own content. If an iframe starts a share, the top page is not covered.
 - **Saved blurs are per site.** A text blur you save applies to every page of that site, not only to the tab where you made it.
+- **The floating toolbar can be pushed out of place.** A page with an unusual fixed or transformed layout can move it. Hiding it with X always works.
+- **A page loaded while excluded needs a reload after unexcluding.** No content script runs on that page while it is excluded.
 
 ## Privacy
 
@@ -177,8 +206,8 @@ The full statement, with a list of every stored key, is in [PRIVACY.md](PRIVACY.
 | `storage` | Saves your settings, blurs, and profiles on your device. |
 | `activeTab` | Lets the extension act on the tab you are using when you click, press a shortcut, or use the menu. Manual actions work this way without any site access. |
 | `scripting` | Loads the content script into a page when needed. Also registers it for auto-detect once you grant site access. |
-| `contextMenus` | Adds **Blur selection** and **Blur an element** to the right-click menu. |
-| `commands` | Registers the two keyboard shortcuts. |
+| `contextMenus` | Adds **Blur selection**, **Blur an element**, and **Open toolbar** to the right-click menu. |
+| `commands` | Registers the three keyboard shortcuts. |
 | Optional: `http://*/*` and `https://*/*` | Lets auto-detect and share detection run on every http or https page. Chrome asks for this only when you choose **Allow auto-detect on all sites**, and it shows an "all sites" warning at that point. |
 
 The manifest does not request `<all_urls>` or `host_permissions`.
@@ -221,7 +250,8 @@ Automated tests cannot cover these. Check them by hand before each release:
 
 - The Chrome permission prompt for site access.
 - The popup buttons.
-- The `Alt+Shift+P` shortcut.
+- The floating toolbar: show it, remove one outline, and close it with X. The blurs must stay.
+- The `Alt+Shift+P` and `Alt+Shift+T` shortcuts.
 - Google Meet and an admin dashboard.
 - The permission list on `chrome://extensions`.
 

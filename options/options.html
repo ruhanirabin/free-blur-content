@@ -29,6 +29,10 @@
           <input type="checkbox" id="hold-on-share">
           <span>Hold a veil over the page during a share until the first scan finishes</span>
         </label>
+        <label class="toggle" for="show-toolbar">
+          <input type="checkbox" id="show-toolbar">
+          <span>Show the toolbar automatically on every page</span>
+        </label>
         <label for="style-select">Default style</label>
         <select id="style-select">
           <option value="blur">Blur</option>
@@ -37,6 +41,15 @@
         </select>
         <label for="strength-range">Default strength: <output id="strength-value" for="strength-range">5</output></label>
         <input type="range" id="strength-range" min="1" max="10" step="1" value="5">
+      </section>
+
+      <section aria-labelledby="excluded-heading" class="card">
+        <h2 id="excluded-heading">Excluded sites</h2>
+        <p class="hint">One host per line, for example example.com. Subdomains are separate entries; matching is exact. Detection, the share veil, and the toolbar stay off on these hosts.</p>
+        <label for="excluded-hosts">Hosts</label>
+        <textarea id="excluded-hosts" rows="5" spellcheck="false" autocomplete="off"></textarea>
+        <button id="save-excluded-hosts" type="button">Save excluded sites</button>
+        <p id="excluded-count" class="muted">No sites excluded</p>
       </section>
 
       <section aria-labelledby="categories-heading" class="card">
@@ -57,7 +70,7 @@
 
       <section aria-labelledby="shortcuts-heading" class="card">
         <h2 id="shortcuts-heading">Shortcuts</h2>
-        <p>Alt+Shift+B blurs the selection. Alt+Shift+P applies the next profile.</p>
+        <p>Alt+Shift+B blurs the selection. Alt+Shift+P applies the next profile. Alt+Shift+T opens the toolbar.</p>
         <p class="hint">Change these at chrome://extensions/shortcuts.</p>
       </section>
 
