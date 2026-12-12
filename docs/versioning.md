@@ -99,7 +99,7 @@ Sections go in this order. Added comes first, then Changed, Deprecated, Removed,
    npm run release -- minor
    ```
 
-   The command checks the changelog and the required bump. It then runs `npm version`, which updates `package.json`, `package-lock.json`, and `manifest.json`. It writes the dated release section, and it runs the consistency check.
+   The command checks the changelog and the required bump. It then runs `npm version`, which updates `package.json`, `package-lock.json`, and `manifest.json`. It writes the dated release section, and it runs the consistency check. If the changelog ends with compare links, the command also moves the `[Unreleased]` link and adds a link for the new version.
 
 4. Run the full check:
 

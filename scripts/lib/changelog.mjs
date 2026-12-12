@@ -18,6 +18,8 @@ const SECTION_HEADING = /^### (\S+)\s*$/;
 const BULLET = /^- (.+)$/;
 const CONTINUATION = /^\s{2,}\S/;
 const BREAKING_MARK = /^(\*\*BREAKING:\*\*|BREAKING:)\s/;
+const LINK_DEFINITION = /^\[[^\]]+\]:\s+\S+\s*$/;
+const UNRELEASED_LINK = /^\[Unreleased\]:\s+(\S+?)\/compare\/(\S+)\.\.\.HEAD\s*$/;
 
 function isCalendarDate(text) {
   const parsed = new Date(`${text}T00:00:00Z`);
@@ -91,6 +93,9 @@ export function parseChangelog(text) {
       return;
     }
     if (line.trim() === '' || line.startsWith('# ')) {
+      return;
+    }
+    if (LINK_DEFINITION.test(line)) {
       return;
     }
     if (block === null) {
@@ -201,6 +206,13 @@ export function renderRelease(text, version, date) {
   const rest = lines.slice(end);
   while (rest.length > 0 && rest[0].trim() === '') {
     rest.shift();
+  }
+  const linkIndex = rest.findIndex((line) => UNRELEASED_LINK.test(line));
+  if (linkIndex !== -1) {
+    const [, base, previousTag] = UNRELEASED_LINK.exec(rest[linkIndex]);
+    const tag = `v${version}`;
+    rest[linkIndex] = `[Unreleased]: ${base}/compare/${tag}...HEAD`;
+    rest.splice(linkIndex + 1, 0, `[${version}]: ${base}/compare/${previousTag}...${tag}`);
   }
   const out = [
     ...lines.slice(0, start),

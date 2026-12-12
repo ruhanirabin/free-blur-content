@@ -101,6 +101,20 @@ describe('requiredBump', () => {
   });
 });
 
+describe('link definitions', () => {
+  it('accepts compare and release links at the bottom of the file', () => {
+    const text = '## [Unreleased]\n\n## [0.1.0] - 2026-01-01\n\n### Added\n\n- A.\n\n[Unreleased]: https://example.com/r/compare/v0.1.0...HEAD\n[0.1.0]: https://example.com/r/releases/tag/v0.1.0\n';
+    expect(parseChangelog(text).errors).toEqual([]);
+  });
+
+  it('moves the Unreleased link and adds a compare link when a release is rendered', () => {
+    const text = '## [Unreleased]\n\n### Fixed\n\n- A fix.\n\n## [0.1.0] - 2026-01-01\n\n### Added\n\n- Start.\n\n[Unreleased]: https://example.com/r/compare/v0.1.0...HEAD\n[0.1.0]: https://example.com/r/releases/tag/v0.1.0\n';
+    const rendered = renderRelease(text, '0.1.1', '2026-03-03');
+    expect(rendered.endsWith('[Unreleased]: https://example.com/r/compare/v0.1.1...HEAD\n[0.1.1]: https://example.com/r/compare/v0.1.0...v0.1.1\n[0.1.0]: https://example.com/r/releases/tag/v0.1.0\n')).toBe(true);
+    expect(parseChangelog(rendered).errors).toEqual([]);
+  });
+});
+
 describe('renderRelease', () => {
   it('moves Unreleased entries under the new version and leaves an empty Unreleased heading', () => {
     const text = '# Changelog\n\n## [Unreleased]\n\n### Fixed\n\n- A fix.\n\n## [0.1.0] - 2026-01-01\n\n### Added\n\n- Start.\n';

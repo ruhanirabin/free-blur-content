@@ -17,3 +17,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 - Saved profiles for each site. You can save, apply, rename, delete, import, and export them as JSON. Press `Alt+Shift+P` to apply the next profile.
 - An options page with global defaults, category switches, profile management, and an optional donation link.
 - Continuous integration for lint, typecheck, unit tests, build, the network audit, and the end-to-end tests.
+
+[Unreleased]: https://github.com/ruhanirabin/free-blur-content/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/ruhanirabin/free-blur-content/releases/tag/v0.1.0
