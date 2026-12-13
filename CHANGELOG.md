@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-13
+
 ### Added
 
 - A license number detector. It catches driver's license values such as `NB-4471-0923`, and number values that follow a license label. It is on by default.
@@ -110,7 +112,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 - An options page with global defaults, category switches, profile management, and an optional donation link.
 - Continuous integration for lint, typecheck, unit tests, build, the network audit, and the end-to-end tests.
 
-[Unreleased]: https://github.com/ruhanirabin/free-blur-content/compare/v0.8.1...HEAD
+[Unreleased]: https://github.com/ruhanirabin/free-blur-content/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/ruhanirabin/free-blur-content/compare/v0.8.1...v0.9.0
 [0.8.1]: https://github.com/ruhanirabin/free-blur-content/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/ruhanirabin/free-blur-content/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/ruhanirabin/free-blur-content/compare/v0.6.0...v0.7.0
