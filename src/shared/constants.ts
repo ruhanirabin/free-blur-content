@@ -14,6 +14,7 @@ const DEFAULT_CATEGORIES: CategoryToggles = {
   card: true,
   iban: true,
   ssn: true,
+  license: true,
   phone: true,
   apikey: true,
   jwt: true,

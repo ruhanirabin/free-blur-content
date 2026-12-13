@@ -15,6 +15,21 @@ describe('addressDetector', () => {
   it('matches multi-word street names', () => {
     expect(addressDetector.detect('at 1600 Pennsylvania Avenue NW now'.replace(' NW', ''))).toHaveLength(1);
   });
+  it('matches an address after a label, including international formats', () => {
+    const m = addressDetector.detect('The card was issued in Osaka. Her billing address is\n3-1 Umeda, Kita-ku, Osaka.');
+    expect(m).toHaveLength(1);
+    expect(m[0]?.text).toBe('3-1 Umeda, Kita-ku, Osaka');
+  });
+  it('matches a full labeled address with city and state', () => {
+    const m = addressDetector.detect('Address: 1847 Harbor View Rd, San Mateo, CA');
+    expect(m).toHaveLength(1);
+    expect(m[0]?.text).toBe('1847 Harbor View Rd, San Mateo, CA');
+  });
+  it('rejects values that are not postal addresses', () => {
+    expect(addressDetector.detect('IP address is 192.168.1.1')).toHaveLength(0);
+    expect(addressDetector.detect('Email address is nadia@example.com')).toHaveLength(0);
+    expect(addressDetector.detect('The address is unknown.')).toHaveLength(0);
+  });
   it('rejects a bare number with no street suffix', () => {
     expect(addressDetector.detect('order 12345 items')).toHaveLength(0);
   });

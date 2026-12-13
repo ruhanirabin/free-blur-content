@@ -151,7 +151,7 @@ function boot(): void {
     countObserver.observe(root, {
       attributes: true,
       attributeOldValue: true,
-      attributeFilter: ['data-fbc', 'data-fbc-element', 'class'],
+      attributeFilter: ['data-fbc', 'data-fbc-element', 'data-fbc-auto-control', 'class'],
       childList: true,
       subtree: true,
     });

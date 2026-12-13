@@ -26,7 +26,7 @@ let storedSettings: StoredSettings;
 
 function categoryToggles(overrides: Partial<CategoryToggles> = {}): CategoryToggles {
   return {
-    email: true, card: true, iban: true, ssn: true, phone: true, apikey: true,
+    email: true, card: true, iban: true, ssn: true, license: true, phone: true, apikey: true,
     jwt: true, privatekey: true, dbconn: true, crypto: true, password: true,
     money: false, dob: false, address: false, domain: false, keyword: false, ip: false,
     ...overrides,

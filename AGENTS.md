@@ -154,8 +154,10 @@ The SilverBullet space is synchronized storage, not a Git checkout of this repos
 
 ## Known decisions and gaps
 
+- Auto-detect reads the value of text-like inputs and text areas in memory so it can blur the whole field when the value matches. It never changes or stores those values. Password inputs are still always blurred and their values are never read.
 - Text blurs store the literal text the user selected, so the extension can find it again. This is documented in PRIVACY.md. Changing it is a product decision.
 - Element blurs store a 32-bit FNV-1a hash of the element text, not the text.
+- A broad "generic IDs and codes" category is deferred. The idea is to catch passports, national IDs, serials, and nonstandard API keys by blurring any mixed letter-and-digit token that does not look like a word. Without a dictionary it cannot tell an ID from a SKU (`RTX4090`) or an order reference, and pure-digit IDs look like order numbers, so it would need to be off by default and expect over-blurring. The rough rules discussed: one token, length 7 to 40, at least 3 digits and 2 letters or two grouped segments (`EB-000000-AAE`), skipping version strings, dates, IPs, domains, and hex colors, with pure digits left out of the first version.
 - Share detection only sees in-page `getDisplayMedia` calls.
 - The content script cloaks the page with `opacity: 0` at `document_start` and lifts the cloak after the initial scan and blur pass, or immediately for excluded or disabled sites, or after a 3-second fail-safe. A brief blank flash on load is accepted by design.
 - Frames that are not the top frame cannot clear saved blurs. They clear their own on-screen blurs only.

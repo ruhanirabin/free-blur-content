@@ -75,6 +75,14 @@ interface NodeMatch extends Match {
 const DEFAULT_SITE_STATE: SiteState = { schemaVersion: 1, blurs: [] };
 const MUTATION_BUDGET_MS = 50;
 const MAX_PENDING_NODES = 5000;
+const CONTROL_SELECTOR = 'input, textarea';
+const TEXT_INPUT_TYPES = new Set(['text', 'email', 'tel', 'url', 'search']);
+
+function isDetectableControl(el: Element): el is HTMLInputElement | HTMLTextAreaElement {
+  if (el instanceof HTMLTextAreaElement) return true;
+  if (!(el instanceof HTMLInputElement)) return false;
+  return TEXT_INPUT_TYPES.has((el.getAttribute('type') ?? 'text').toLowerCase());
+}
 
 export function recordsFingerprint(records: BlurRecord[]): string {
   return JSON.stringify(
@@ -104,6 +112,7 @@ export function createBlurEngine(options: BlurEngineOptions = {}): BlurEngine {
   let scanned = false;
   let observer: MutationObserver | null = null;
   let resizeAttached = false;
+  let controlsAttached = false;
   let regionHost: HTMLElement | null = null;
   let pickCleanup: (() => void) | null = null;
   let applying = false;
@@ -251,6 +260,75 @@ export function createBlurEngine(options: BlurEngineOptions = {}): BlurEngine {
     });
   }
 
+  function clearControlBlur(el: HTMLElement): void {
+    el.removeAttribute('data-fbc-auto-control');
+    if (el.hasAttribute('data-fbc-element') || el.hasAttribute('data-fbc-password')) return;
+    clearElementVisual(el);
+  }
+
+  function clearControlBlurs(): void {
+    document.querySelectorAll<HTMLElement>('[data-fbc-auto-control]').forEach(clearControlBlur);
+  }
+
+  function autoControlBlur(
+    el: Element,
+    categories: Partial<Record<Category, boolean>>,
+    categoryOf: Map<Category, BlurRecord>,
+    fallbackStyle: BlurStyle,
+    fallbackStrength: number,
+  ): boolean {
+    if (!(el instanceof HTMLElement) || !isDetectableControl(el)) return false;
+    if (el.hasAttribute('data-fbc-element') || el.hasAttribute('data-fbc-password')) return false;
+    const matches = detect(el.value, categories, detectOptions()).filter((match) => categories[match.category]);
+    if (matches.length === 0) {
+      if (el.hasAttribute('data-fbc-auto-control')) clearControlBlur(el);
+      return false;
+    }
+    const first = matches[0];
+    const bound = first ? categoryOf.get(first.category) : undefined;
+    rememberStyleAttribute(el);
+    applyElementVisual(el, bound?.style ?? fallbackStyle, clampStrength(bound?.strength ?? fallbackStrength));
+    if (el.getAttribute('data-fbc-auto-control') !== '1') el.setAttribute('data-fbc-auto-control', '1');
+    return true;
+  }
+
+  function applyControlBlurs(
+    root: ParentNode,
+    categories: Partial<Record<Category, boolean>>,
+    categoryOf: Map<Category, BlurRecord>,
+    fallbackStyle: BlurStyle,
+    fallbackStrength: number,
+  ): number {
+    let count = 0;
+    root.querySelectorAll(CONTROL_SELECTOR).forEach((el) => {
+      if (autoControlBlur(el, categories, categoryOf, fallbackStyle, fallbackStrength)) count += 1;
+    });
+    return count;
+  }
+
+  function handleControlEvent(event: Event): void {
+    if (!autoDetect || !settings) return;
+    const target = event.target;
+    if (!(target instanceof HTMLElement) || !isDetectableControl(target)) return;
+    ensureStyles();
+    autoControlBlur(target, effectiveCategories(), autoCategoryMap(), settings.style ?? 'blur', settings.strength ?? 5);
+    notifyRenderedChange();
+  }
+
+  function attachControlListeners(): void {
+    if (controlsAttached) return;
+    document.addEventListener('input', handleControlEvent, true);
+    document.addEventListener('change', handleControlEvent, true);
+    controlsAttached = true;
+  }
+
+  function detachControlListeners(): void {
+    if (!controlsAttached) return;
+    document.removeEventListener('input', handleControlEvent, true);
+    document.removeEventListener('change', handleControlEvent, true);
+    controlsAttached = false;
+  }
+
   function clearElementRecordBlurs(): void {
     document.querySelectorAll<HTMLElement>('[data-fbc-element]').forEach((el) => {
       clearElementVisual(el);
@@ -262,6 +340,7 @@ export function createBlurEngine(options: BlurEngineOptions = {}): BlurEngine {
     unwrapAllWithin(document);
     clearElementRecordBlurs();
     clearPasswordBlurs();
+    clearControlBlurs();
     clearRegions();
     appliedSpans.clear();
     processedText = new WeakMap();
@@ -407,6 +486,7 @@ export function createBlurEngine(options: BlurEngineOptions = {}): BlurEngine {
     rememberStyleAttribute(el);
     applyElementVisual(el, record.style, record.strength);
     if (el.getAttribute('data-fbc-element') !== record.id) el.setAttribute('data-fbc-element', record.id);
+    el.removeAttribute('data-fbc-auto-control');
     return true;
   }
 
@@ -589,6 +669,11 @@ export function createBlurEngine(options: BlurEngineOptions = {}): BlurEngine {
       const fallbackStrength = clampStrength(settings?.strength ?? 5);
       const shouldAuto = runAuto && autoDetect;
       let autoCount = keptAuto;
+      if (shouldAuto) {
+        autoCount += applyControlBlurs(document, categories, categoryOf, fallbackStyle, fallbackStrength);
+      } else {
+        clearControlBlurs();
+      }
       for (const node of nodes) {
         const matches = textMatches(node, textRecords);
         if (shouldAuto) {
@@ -726,6 +811,14 @@ export function createBlurEngine(options: BlurEngineOptions = {}): BlurEngine {
         const fallbackStrength = clampStrength(settings?.strength ?? 5);
         for (const node of nodes) {
           if (!node.isConnected) continue;
+          if (node instanceof Element) {
+            if (isDetectableControl(node)) {
+              autoControlBlur(node, categories, categoryOf, fallbackStyle, fallbackStrength);
+            }
+            node.querySelectorAll(CONTROL_SELECTOR).forEach((el) => {
+              if (el.isConnected) autoControlBlur(el, categories, categoryOf, fallbackStyle, fallbackStrength);
+            });
+          }
           if (isInSkipZone(node)) continue;
           const targets = node.nodeType === 3 ? [node as Text] : collectTextNodes(node);
           for (const target of targets) {
@@ -759,6 +852,7 @@ export function createBlurEngine(options: BlurEngineOptions = {}): BlurEngine {
     autoDetectTouched = true;
     ensureStyles();
     startObserver();
+    attachControlListeners();
     if (!resizeAttached) {
       window.addEventListener('resize', handleResize, { passive: true });
       resizeAttached = true;
@@ -793,6 +887,7 @@ export function createBlurEngine(options: BlurEngineOptions = {}): BlurEngine {
     const spans = Array.from(document.querySelectorAll<HTMLSpanElement>('[data-fbc="auto"]'));
     for (const span of spans) appliedSpans.delete(span);
     unwrapAll(spans);
+    clearControlBlurs();
     discardObserverRecords();
     notifyRenderedChange();
   }
@@ -802,6 +897,7 @@ export function createBlurEngine(options: BlurEngineOptions = {}): BlurEngine {
     observer?.disconnect();
     observer = null;
     pendingNodes = [];
+    detachControlListeners();
     if (resizeAttached) {
       window.removeEventListener('resize', handleResize);
       resizeAttached = false;

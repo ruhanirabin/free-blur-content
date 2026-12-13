@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Category } from '../shared/types';
 
-export const RENDERED_BLUR_SELECTOR = '[data-fbc],[data-fbc-element],.fbc-region';
+export const RENDERED_BLUR_SELECTOR = '[data-fbc],[data-fbc-element],[data-fbc-auto-control],.fbc-region';
 
 export const FNV_OFFSET = 0x811c9dc5;
 export const FNV_PRIME = 0x01000193;

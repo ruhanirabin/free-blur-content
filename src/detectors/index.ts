@@ -4,6 +4,7 @@ import { emailDetector } from './email';
 import { cardDetector } from './card';
 import { ibanDetector } from './iban';
 import { ssnDetector } from './ssn';
+import { licenseDetector } from './license';
 import { phoneDetector } from './phone';
 import { apikeyDetector } from './apikey';
 import { jwtDetector } from './jwt';
@@ -29,6 +30,7 @@ export const detectors: readonly Detector[] = [
   ibanDetector,
   cardDetector,
   ssnDetector,
+  licenseDetector,
   emailDetector,
   phoneDetector,
   cryptoDetector,

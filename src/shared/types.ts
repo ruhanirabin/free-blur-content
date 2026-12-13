@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-export const CATEGORIES = ['email','card','iban','ssn','phone','apikey','jwt','privatekey','dbconn','crypto','password','money','dob','address','domain','keyword','ip'] as const;
+export const CATEGORIES = ['email','card','iban','ssn','license','phone','apikey','jwt','privatekey','dbconn','crypto','password','money','dob','address','domain','keyword','ip'] as const;
 export type Category = (typeof CATEGORIES)[number];
 export interface Match { category: Category; start: number; end: number; text: string; }
 export interface Detector { id: string; categories: readonly Category[]; detect(input: string): Match[]; }

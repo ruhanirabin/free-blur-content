@@ -4,7 +4,7 @@ import { detectAll, detectors } from '../../src/detectors';
 import type { Category } from '../../src/shared/types';
 
 const ALL_ON: Partial<Record<Category, boolean>> = {
-  email: true, card: true, iban: true, ssn: true, phone: true, apikey: true,
+  email: true, card: true, iban: true, ssn: true, license: true, phone: true, apikey: true,
   jwt: true, privatekey: true, dbconn: true, crypto: true, password: true,
   money: true, dob: true, address: true,
 };
@@ -51,8 +51,15 @@ describe('detectAll', () => {
     expect(m).toHaveLength(0);
   });
   it('exposes a stable detector ordering', () => {
-    expect(detectors.length).toBe(15);
-    expect(new Set(detectors.map((d) => d.id)).size).toBe(15);
+    expect(detectors.length).toBe(16);
+    expect(new Set(detectors.map((d) => d.id)).size).toBe(16);
+  });
+  it('detects an SSN-shaped sample and a licence number', () => {
+    const m = detectAll('SSN 900-45-6738, licence NB-4471-0923', ALL_ON);
+    expect(m.map((x) => [x.category, x.text])).toEqual([
+      ['ssn', '900-45-6738'],
+      ['license', 'NB-4471-0923'],
+    ]);
   });
   it('detects false-positive bait without matches', () => {
     expect(detectAll('Order #1234567890123', ALL_ON)).toHaveLength(0);

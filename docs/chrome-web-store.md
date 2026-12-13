@@ -18,7 +18,7 @@ Free Blur Content blurs sensitive text on the web pages you open. It is free, ha
 
 Detection runs in your browser:
 
-- Email addresses, payment card numbers (Luhn check and brand prefix), IBANs (mod-97 check), US Social Security numbers in dashed form, and phone numbers.
+- Email addresses, payment card numbers (Luhn check and brand prefix), IBANs (mod-97 check), US Social Security numbers in dashed form, driver's license numbers, and phone numbers.
 - API keys by prefix (AWS, GitHub, Stripe, Google, Slack), JSON Web Tokens, PEM private keys, and database connection strings with credentials.
 - Bitcoin and Ethereum addresses.
 - Optional detectors for amounts of money, dates of birth, postal addresses, bare domain names, and IPv4 and IPv6 addresses. These are off by default and are heuristic.

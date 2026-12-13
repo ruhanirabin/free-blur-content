@@ -26,21 +26,22 @@ No step leaves your computer. The matching runs in your browser's memory.
 
 ### Automatic detection
 
-The extension has 16 detectors. Each detector knows one kind of private text. Most are on by default. A few are off by default, because they match too much normal text. Auto-detect itself is off by default, so nothing is blurred automatically until you turn it on in the options page or per site in the popup.
+The extension has 17 detectors. Each detector knows one kind of private text. Most are on by default. A few are off by default, because they match too much normal text. Auto-detect itself is off by default, so nothing is blurred automatically until you turn it on in the options page or per site in the popup.
 
 | What it finds | Example shape | How it is checked |
 | --- | --- | --- |
 | Email addresses | `name@example.com` | Looks for a local part, an `@` sign, and a domain. |
 | Card numbers | `4111 1111 1111 1111` | Must pass the Luhn checksum, which catches most typing mistakes, and must start with a known card brand prefix. |
 | IBANs (bank account numbers) | `GB82 WEST 1234 5698 7654 32` | Must have the right length for its country and pass the mod-97 check. |
-| US Social Security numbers | `123-45-6789` | Only the dashed form. Numbers that cannot be valid, such as area `000` or `666`, are skipped. |
+| US Social Security numbers | `123-45-6789` | Only the dashed form. The digits are not validated, so sample numbers such as `900-45-6738` are caught too. |
+| Driver's license numbers | `NB-4471-0923`, `Licence: AB12-3456` | Matches the grouped letter-and-digit shape, or a value after a license label. |
 | Phone numbers | `+1 415 555 0100` | Must contain at least 10 digits. Dates, IP addresses, and version numbers are skipped. |
 | API keys | Keys that start with `AKIA` (AWS), `ghp_` (GitHub), `sk_live_` (Stripe), `AIza` (Google), or `xox` (Slack) | Must have the right prefix and length. |
 | Login tokens (JWT) | Three groups of letters and digits joined by dots | The first group must decode to a header with an `alg` field. |
 | Private keys | A block that starts with `-----BEGIN ... PRIVATE KEY-----` | The whole block is blurred. |
 | Database connection strings | `postgres://user:password@host` | Must include a password. |
 | Crypto addresses | Bitcoin and Ethereum addresses | Bitcoin addresses must pass their checksum. Ethereum addresses are `0x` followed by 40 hex characters. |
-| Money, dates of birth, and postal addresses | `$1,250.00`, `DOB: 1990-04-12`, `123 Main Street` | Off by default. These checks are rough and match a lot of normal text. |
+| Money, dates of birth, and postal addresses | `$1,250.00`, `DOB: 1990-04-12`, `123 Main Street` | Off by default. These checks are rough and match a lot of normal text. Addresses also match a value after a label such as `Billing address:`, which catches international formats like `3-1 Umeda, Kita-ku, Osaka`. Dates of birth also match `Born` and day-first dates such as `14 June 1988` in their own field. |
 | Domain names | `example.com`, `mail.example.co.uk` | Off by default. Matches domain names, including the domain part of an email when the Email category is off. If both are on, the email match wins and the domain inside it is covered by the email blur. |
 | IP addresses | `192.168.0.1`, `2606:4700:3032::ac43:ba03` | Off by default. IPv4 addresses with valid octets (0-255, no leading zeros), and IPv6 addresses in full or `::` form. MAC addresses and clock times are skipped. |
 | Keywords | Words and phrases you add in the options page | Off by default. Case-insensitive whole-word match against your list. |
@@ -49,11 +50,14 @@ The extension has 16 detectors. Each detector knows one kind of private text. Mo
 
 These are the shapes the detectors were written to catch. Matches are highlighted; everything around them stays visible. A match that only partly looks right is skipped, so `4.111E+15` is not a card number and `192.168.0.1.5` is not an IP address.
 
+Auto-detect also blurs a whole text field or text area when its current value contains a match. It reads the value in memory to check it, never changes the value, and removes the blur when the value no longer matches. Password fields are always blurred and their values are never read.
+
 ```text
 Email        Reach alex.ruiz@example.org before 5pm.
 Card         4111 1111 1111 1111, 5555 5555 5555 4444, or 3782 822463 10005.
 IBAN         GB82 WEST 1234 5698 7654 32 and DE89 3704 0044 0532 0130 00.
-SSN          123-45-6789, but not 000-12-3456 or 666-12-3456.
+SSN          123-45-6789 or 900-45-6738.
+License      Licence NB-4471-0923, or Driver's License No: D12345678.
 Phone        +1 415 555 0100, (555) 123-4567, or 555-123-4567.
 API keys     AKIAIOSFODNN7EXAMPLE, ghp_16C7e42F292c6912E7710c838347Ae178B4a,
              sk_live_51H8YxK2eZvKYlo2C, AIzaSyD-9tSrke72PouQMnMX-a7eZSW0jkFMBWY,
@@ -64,7 +68,7 @@ DB           postgres://admin:s3cret@db.internal:5432/app
 Crypto       bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq and
              0x71C7656EC7ab88b098defB751B7401B5f6d8976F
 Money        Invoice total: $1,250.00 (off by default).
-DOB          DOB: 1990-04-12 (off by default).
+DOB          DOB: 1990-04-12 or Born 14 June 1988 (off by default).
 Address      123 Main Street, Springfield (off by default).
 Domain       That endpoint is log-upload-os.hoyoverse.com
              and the docs live at mail.example.co.uk (off by default).

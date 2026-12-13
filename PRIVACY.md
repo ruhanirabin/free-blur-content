@@ -14,6 +14,7 @@ Free Blur Content works entirely inside your browser. Your data stays in your br
 To do its job, the extension reads some text from the pages where it runs:
 
 - **Page text.** Auto-detect reads the text on the page, in your browser's memory, and checks it against the patterns. It also checks text inside frames from other websites, when you have turned on access for all sites. Matches are wrapped in a `span` element so they can be blurred. Matches are not written to storage.
+- **Text fields and text areas.** While auto-detect is on, the extension reads the current value of text, email, phone, URL, search, and text-area fields in memory. If the value contains a match, the whole field is blurred. The value is not changed and is not written to storage.
 - **Selected text.** Blur selection reads the text you select in the top frame. If you blur it, the text is stored (see below).
 - **Password fields.** Password boxes are always blurred. The extension never reads what you typed in them.
 - **Screen-share events.** The extension sees that a page started a screen share and that the share ended. It does not capture, read, or record the shared screen.

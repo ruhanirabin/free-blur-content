@@ -7,7 +7,7 @@ import type { Category } from '../../src/shared/types';
 const SIZE = 200_000;
 const BUDGET_MS = 500;
 const ALL_ON: Partial<Record<Category, boolean>> = {
-  email: true, card: true, iban: true, ssn: true, phone: true, apikey: true,
+  email: true, card: true, iban: true, ssn: true, license: true, phone: true, apikey: true,
   jwt: true, privatekey: true, dbconn: true, crypto: true, password: true,
   money: true, dob: true, address: true, domain: true, keyword: true, ip: true,
 };
