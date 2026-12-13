@@ -10,14 +10,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ### Added
 
-- A license number detector. It catches driver's license values such as `NB-4471-0923`, and number values that follow a license label. It is on by default.
+- A license number detector. It catches driver's license values such as `QX-7319-4402`, and number values that follow a license label. It is on by default.
 - Auto-detect now blurs a whole text field or text area when its current value contains a detected entity. The value is not changed, the blur clears when the value no longer matches, and each affected field counts as one active blur. Password fields stay always blurred and their values are never read.
 
 ### Fixed
 
-- Automatic detection now blurs every Social Security number in dashed form, including sample and test numbers such as `900-45-6738`, `000-12-3456`, and `666-12-3456`. The digits were previously checked against Social Security Administration validity rules, so those values were skipped.
-- Postal address detection now blurs the value after a label such as `Billing address:`. This catches international formats without a street suffix, such as `3-1 Umeda, Kita-ku, Osaka`. Only the address value is blurred.
-- Date-of-birth detection now recognizes `Born` without `on`, day-first dates such as `14 June 1988`, and day-first dates that sit alone in their own field, such as the value next to a `Born` label. Dates in ordinary sentences are still skipped.
+- Automatic detection now blurs every Social Security number in dashed form, including sample and test numbers such as `999-54-3210`, `000-12-3456`, and `666-12-3456`. The digits were previously checked against Social Security Administration validity rules, so those values were skipped.
+- Postal address detection now blurs the value after a label such as `Billing address:`. This catches international formats without a street suffix, such as `5-2-1 Ginza, Chuo-ku, Tokyo`. Only the address value is blurred.
+- Date-of-birth detection now recognizes `Born` without `on`, day-first dates such as `3 March 1991`, and day-first dates that sit alone in their own field, such as the value next to a `Born` label. Dates in ordinary sentences are still skipped.
 
 ## [0.8.1] - 2026-12-13
 
