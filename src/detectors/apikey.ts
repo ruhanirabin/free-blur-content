@@ -5,8 +5,8 @@ const PATTERNS: readonly RegExp[] = [
   /(?<![A-Za-z0-9])AKIA[0-9A-Z]{16}(?![A-Za-z0-9])/g,
   /(?<![A-Za-z0-9_])ghp_[A-Za-z0-9]{36}(?![A-Za-z0-9])/g,
   /(?<![A-Za-z0-9_])github_pat_[A-Za-z0-9_]{82}(?![A-Za-z0-9_])/g,
-  /(?<![A-Za-z0-9_])sk_live_[0-9a-zA-Z]{24,}(?![0-9a-zA-Z])/g,
-  /(?<![A-Za-z0-9_])sk_test_[0-9a-zA-Z]{24,}(?![0-9a-zA-Z])/g,
+  /(?<![A-Za-z0-9_])sk_live_[0-9a-zA-Z]{16,}(?![0-9a-zA-Z])/g,
+  /(?<![A-Za-z0-9_])sk_test_[0-9a-zA-Z]{16,}(?![0-9a-zA-Z])/g,
   /(?<![A-Za-z0-9_-])AIza[0-9A-Za-z\-_]{35}(?![0-9A-Za-z\-_])/g,
   /(?<![A-Za-z0-9_-])xox[abprs]-[0-9A-Za-z-]{10,}(?![0-9A-Za-z-])/g,
 ];

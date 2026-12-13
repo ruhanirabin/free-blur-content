@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ## [Unreleased]
 
+### Fixed
+
+- Stripe keys are now blurred when the part after `sk_live_` or `sk_test_` is 16 or more characters. The previous 24-character floor skipped shorter sample and truncated keys.
+
 ## [0.9.0] - 2026-12-13
 
 ### Added

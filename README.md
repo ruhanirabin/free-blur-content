@@ -60,7 +60,7 @@ SSN          123-45-6789 or 999-54-3210.
 License      Licence QX-7319-4402, or Driver's License No: D12345678.
 Phone        +1 415 555 0100, (555) 123-4567, or 555-123-4567.
 API keys     AKIAIOSFODNN7EXAMPLE, ghp_16C7e42F292c6912E7710c838347Ae178B4a,
-             sk_live_51H8YxK2eZvKYlo2C, AIzaSyD-9tSrke72PouQMnMX-a7eZSW0jkFMBWY,
+             sk_live_7Q2mNv8Kp4Rt6Xy0Za, AIzaSyD-9tSrke72PouQMnMX-a7eZSW0jkFMBWY,
              xoxb-123456789012-1234567890123-AbCdEfGhIjKlMnOpQrStUvWx.
 JWT          eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U
 Private key  -----BEGIN RSA PRIVATE KEY----- ... -----END RSA PRIVATE KEY-----

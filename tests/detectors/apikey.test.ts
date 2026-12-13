@@ -16,6 +16,12 @@ describe('apikeyDetector', () => {
     expect(apikeyDetector.detect(`sk_live_${'a1'.repeat(12)}`)).toHaveLength(1);
     expect(apikeyDetector.detect(`sk_test_${'b2'.repeat(12)}`)).toHaveLength(1);
   });
+  it('matches a short Stripe sample key', () => {
+    expect(apikeyDetector.detect('sk_live_7Q2mNv8Kp4Rt6Xy0Za')).toHaveLength(1);
+  });
+  it('rejects a Stripe prefix with too few characters', () => {
+    expect(apikeyDetector.detect('sk_live_shortkey')).toHaveLength(0);
+  });
   it('matches a Google API key', () => {
     expect(apikeyDetector.detect(`AIza${'A1'.repeat(17)}a`)).toHaveLength(1);
   });
