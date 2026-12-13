@@ -6,6 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-13
+
+### Fixed
+
+- Sensitive text no longer flashes on screen before it is blurred. The page is hidden with a lightweight cloak the moment the content script runs at `document_start`, and the cloak lifts as soon as the initial scan and blur are in place. The cloak is bounded: it is released for excluded or disabled sites right away, and a 3-second fail-safe removes it even if anything goes wrong. Layout is preserved while cloaked (opacity, not layout changes).
+- Text added to the page after load (for example in single-page apps) is now blurred in the same task that observes it, instead of after a 250 ms delay, and large batches are processed in 50 ms slices so the page stays responsive.
+
 ## [0.6.0] - 2026-12-13
 
 ### Added
@@ -74,7 +81,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 - An options page with global defaults, category switches, profile management, and an optional donation link.
 - Continuous integration for lint, typecheck, unit tests, build, the network audit, and the end-to-end tests.
 
-[Unreleased]: https://github.com/ruhanirabin/free-blur-content/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/ruhanirabin/free-blur-content/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/ruhanirabin/free-blur-content/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/ruhanirabin/free-blur-content/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/ruhanirabin/free-blur-content/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/ruhanirabin/free-blur-content/compare/v0.1.0...v0.4.0
