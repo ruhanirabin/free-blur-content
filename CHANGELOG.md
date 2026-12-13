@@ -6,6 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-13
+
+### Added
+
+- A heart icon in the popup header that opens the donation link, next to the options gear.
+- A confirmation toast on the options page. It appears at the bottom of the viewport, so a save is visible without scrolling.
+- The floating toolbar has a new design with an icon per action and a hover tooltip that names each action and its keyboard shortcut.
+
+### Changed
+
+- The popup and options pages have a refreshed visual design: the extension icon in the header, icons on sections and buttons, clearer spacing, and coordinated light and dark themes.
+
 ## [0.7.0] - 2026-12-13
 
 ### Fixed
@@ -81,7 +93,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 - An options page with global defaults, category switches, profile management, and an optional donation link.
 - Continuous integration for lint, typecheck, unit tests, build, the network audit, and the end-to-end tests.
 
-[Unreleased]: https://github.com/ruhanirabin/free-blur-content/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/ruhanirabin/free-blur-content/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/ruhanirabin/free-blur-content/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/ruhanirabin/free-blur-content/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/ruhanirabin/free-blur-content/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/ruhanirabin/free-blur-content/compare/v0.4.0...v0.5.0
