@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-13
+
 ### Added
 
 - A Firefox build of Free Blur Content. Firefox users can load it from `about:debugging` as a temporary add-on until it is listed on addons.mozilla.org. Chrome users are not affected.
@@ -72,7 +74,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 - An options page with global defaults, category switches, profile management, and an optional donation link.
 - Continuous integration for lint, typecheck, unit tests, build, the network audit, and the end-to-end tests.
 
-[Unreleased]: https://github.com/ruhanirabin/free-blur-content/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/ruhanirabin/free-blur-content/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/ruhanirabin/free-blur-content/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/ruhanirabin/free-blur-content/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/ruhanirabin/free-blur-content/compare/v0.1.0...v0.4.0
 [0.1.0]: https://github.com/ruhanirabin/free-blur-content/releases/tag/v0.1.0
