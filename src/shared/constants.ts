@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { CategoryToggles, Settings } from './types';
 
-export const DONATION_URL = 'https://example.com/donate';
+export const DONATION_URL = 'https://buy.stripe.com/6oU3cv1TFeg82FE6sH4Rq01';
 export const SHARE_STARTED_EVENT = 'fbc:share-started';
 export const SHARE_ENDED_EVENT = 'fbc:share-ended';
 export const SHARE_HOOK_EVENTS = { started: SHARE_STARTED_EVENT, ended: SHARE_ENDED_EVENT } as const;

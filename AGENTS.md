@@ -164,7 +164,7 @@ The SilverBullet space is synchronized storage, not a Git checkout of this repos
 - Blur counts per tab are summed across frames in service-worker memory. After a worker restart, live frames republish their cached count on the 15-second heartbeat.
 - The Chrome permission prompt and some popup clicks cannot be automated. Test them by hand.
 - The extension icon lives in `assets/icon.svg`, with PNG sizes in `assets/icons/` made by `node scripts/icons.mjs`. It needs ImageMagick (`magick`).
-- The donation URL in `src/shared/constants.ts` is a placeholder.
+- The donation URL in `src/shared/constants.ts` is a Stripe payment link. It is the only external URL; changing it only changes clicks, not code paths.
 - Every tagged release ships two ZIPs under one tag and one GitHub Release. The Chrome ZIP keeps its name, `free-blur-content-X.Y.Z.zip`, built from `dist/`. The Firefox ZIP is `free-blur-content-firefox-X.Y.Z.zip`, built from `dist-firefox/`. The Firefox manifest differs from the Chrome one: it uses `background.scripts` (an event page), it carries `browser_specific_settings.gecko`, and it has no `minimum_chrome_version`, and it drops the `commands` permission (Firefox does not support it; the `commands` manifest key works without it). The Firefox build needs Firefox 140 or later (`world: 'MAIN'` script registration landed in 128, and `data_collection_permissions` needs 140). The Firefox build is sideloaded as a temporary add-on until the add-on is listed on addons.mozilla.org (AMO); the listing is pending.
 
 ## Writing style for docs

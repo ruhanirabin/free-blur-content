@@ -303,9 +303,9 @@ Automated tests cannot cover these. Check them by hand before each release:
 
 ## Donate
 
-Free Blur Content is free. If it helps you, you can support the project through the donation link on the options page. The link opens only when you click it.
+Free Blur Content is free. If it helps you, you can support the project through the donation link on the options page, or the heart icon in the popup header. The link opens only when you click it, in a new tab.
 
-The address comes from the `DONATION_URL` constant in `src/shared/constants.ts`. It is a placeholder right now and must be replaced before the extension is published.
+The address comes from the `DONATION_URL` constant in `src/shared/constants.ts`. It points at a Stripe payment link.
 
 ## License
 
