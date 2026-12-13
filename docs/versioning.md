@@ -12,6 +12,7 @@ The only place the version is typed is the `version` field in `package.json`. Ev
 | `package-lock.json` | npm updates it when the version changes. The consistency check fails if it does not match. |
 | `manifest.json` | The `version` hook of `npm version` copies the value in, through `scripts/sync-version.mjs`. |
 | `dist/manifest.json` | The build writes the value from `package.json`. |
+| `dist-firefox/manifest.json` | The Firefox build writes the value from `package.json` the same way. |
 | `CHANGELOG.md` | The newest release heading must match `package.json`. |
 | Options page footer | Reads the version from the installed extension when the page opens. |
 
@@ -101,14 +102,19 @@ Sections go in this order. Added comes first, then Changed, Deprecated, Removed,
 
    The command checks the changelog and the required bump. It then runs `npm version`, which updates `package.json`, `package-lock.json`, and `manifest.json`. It writes the dated release section, and it runs the consistency check. If the changelog ends with compare links, the command also moves the `[Unreleased]` link and adds a link for the new version.
 
-4. Run the full check. It builds `dist/` and packages the installable ZIP:
+4. Run the full check. It builds `dist/` and `dist-firefox/`, then packages the installable ZIPs:
 
    ```sh
    npm run check
    npm run package
    ```
 
-   `npm run package` writes `release/free-blur-content-X.Y.Z.zip`. The archive mirrors `dist/` only, with `manifest.json` at the root. Source files, `.git`, `.kilo`, tests, and tooling are never included, so the ZIP can be loaded directly through `chrome://extensions`.
+   `npm run package` writes two ZIPs from the build folders:
+
+   - `release/free-blur-content-X.Y.Z.zip`, built from `dist/`, for Chrome.
+   - `release/free-blur-content-firefox-X.Y.Z.zip`, built from `dist-firefox/`, for Firefox.
+
+   Each archive mirrors its build folder only, with `manifest.json` at the root. Source files, `.git`, `.kilo`, tests, and tooling are never included. The Chrome ZIP loads directly through `chrome://extensions`. The Firefox ZIP loads through `about:debugging` as a temporary add-on.
 
 5. Review the diff. Commit it as `chore(release): X.Y.Z`. Then create the tag `vX.Y.Z`.
 6. Push the commit and the tag:
@@ -118,9 +124,9 @@ Sections go in this order. Added comes first, then Changed, Deprecated, Removed,
    git push origin vX.Y.Z
    ```
 
-   The tag starts [`.github/workflows/release.yml`](../.github/workflows/release.yml). The workflow runs the checks, rebuilds the ZIP from `dist/`, writes release notes from that exact version's changelog section, and publishes a GitHub Release with the ZIP attached.
+   The tag starts [`.github/workflows/release.yml`](../.github/workflows/release.yml). The workflow runs the checks, rebuilds both ZIPs from `dist/` and `dist-firefox/`, writes release notes from that exact version's changelog section, and publishes one GitHub Release titled `Free Blur Content vX.Y.Z` with both ZIPs attached.
 
-7. The release is listed at `https://github.com/ruhanirabin/free-blur-content/releases`. The newest ZIP is always at `https://github.com/ruhanirabin/free-blur-content/releases/latest/download/free-blur-content-X.Y.Z.zip`. Browser installers and testers can load the ZIP through `chrome://extensions` after unzipping it.
+7. The release is listed at `https://github.com/ruhanirabin/free-blur-content/releases`. The newest Chrome ZIP is always at `https://github.com/ruhanirabin/free-blur-content/releases/latest/download/free-blur-content-X.Y.Z.zip`. The newest Firefox ZIP is at `https://github.com/ruhanirabin/free-blur-content/releases/latest/download/free-blur-content-firefox-X.Y.Z.zip`. Chrome testers load the Chrome ZIP through `chrome://extensions` after unzipping it. Firefox testers load the Firefox ZIP through `about:debugging` after unzipping it, using **This Firefox** and **Load Temporary Add-on**. Firefox removes temporary add-ons when it restarts, which is expected.
 
 If the workflow fails, fix the cause and delete the tag before pushing it again. Do not create the GitHub Release by hand while a workflow run is in progress.
 

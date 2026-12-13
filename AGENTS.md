@@ -26,11 +26,11 @@ Run these from the repository root. Use `npm ci` once after cloning.
 
 | Command | When to run it |
 | --- | --- |
-| `npm run check` | Before you say a task is done. It runs lint, typecheck, unit tests, build, and the network audit. |
-| `npm test` | After any change to logic in `src/`. |
+| `npm run check` | Before you say a task is done. It runs lint, typecheck, unit tests, both builds, packaging of both ZIPs, and the network audit. |
 | `npm run check:version` | After any change to a version number or to the changelog. |
-| `npm run build` | Before the network audit or the end-to-end tests. Writes `dist/`. |
-| `npm run package` | After a build. Writes the installable `release/free-blur-content-X.Y.Z.zip` from `dist/` only. |
+| `npm run build` | Before the network audit or the end-to-end tests. Writes the Chrome build to `dist/`. |
+| `npm run build:firefox` | Before packaging or testing the Firefox build. Writes the Firefox build to `dist-firefox/`. |
+| `npm run package` | After both builds. Writes `release/free-blur-content-X.Y.Z.zip` from `dist/` and `release/free-blur-content-firefox-X.Y.Z.zip` from `dist-firefox/`. |
 | `npm run release -- <bump>` | To cut a version. Updates the version files and moves `[Unreleased]` into a dated section. |
 | `npm run audit:network` | After any change to `src/`, `popup/`, `options/`, or `manifest.json`. |
 | `npm run test:e2e` | After any change to `src/content/`, `src/background/`, `popup/`, `options/`, or `manifest.json`. Needs `dist/`. |
@@ -146,7 +146,7 @@ The SilverBullet space is synchronized storage, not a Git checkout of this repos
 ## Do not
 
 - Commit, amend, push, tag, or open a pull request unless the user asks you to.
-- Edit anything in `dist/`, `node_modules/`, or `.kilo/`. `dist/` is generated.
+- Edit anything in `dist/`, `dist-firefox/`, `node_modules/`, or `.kilo/`. Build folders are generated.
 - Edit version numbers by hand. Use `npm run release` for a release. See [docs/versioning.md](docs/versioning.md).
 - Add a new permission, a new host permission, or a new external URL without a maintainer decision.
 - Skip hooks or lint rules to make a check pass.
@@ -164,6 +164,7 @@ The SilverBullet space is synchronized storage, not a Git checkout of this repos
 - The Chrome permission prompt and some popup clicks cannot be automated. Test them by hand.
 - The extension icon lives in `assets/icon.svg`, with PNG sizes in `assets/icons/` made by `node scripts/icons.mjs`. It needs ImageMagick (`magick`).
 - The donation URL in `src/shared/constants.ts` is a placeholder.
+- Every tagged release ships two ZIPs under one tag and one GitHub Release. The Chrome ZIP keeps its name, `free-blur-content-X.Y.Z.zip`, built from `dist/`. The Firefox ZIP is `free-blur-content-firefox-X.Y.Z.zip`, built from `dist-firefox/`. The Firefox manifest differs from the Chrome one: it uses `background.scripts` (an event page), it carries `browser_specific_settings.gecko`, and it has no `minimum_chrome_version`, and it drops the `commands` permission (Firefox does not support it; the `commands` manifest key works without it). The Firefox build needs Firefox 140 or later (`world: 'MAIN'` script registration landed in 128, and `data_collection_permissions` needs 140). The Firefox build is sideloaded as a temporary add-on until the add-on is listed on addons.mozilla.org (AMO); the listing is pending.
 
 ## Writing style for docs
 

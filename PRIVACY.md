@@ -80,7 +80,7 @@ Without that access, the extension still works. Each manual action gives tempora
 
    The audit scans the source and the built files in `dist/` for network APIs, `chrome.storage.sync`, remote URLs, and forbidden manifest keys. It also checks that the permissions match the table above. It fails if it finds a problem.
 
-3. Open `chrome://extensions`, find Free Blur Content, and choose **Details**. The permissions listed should match the table above. The optional site access appears only after you grant it.
+3. Open `chrome://extensions` (Chrome) or `about:debugging` → **This Firefox** (Firefox), find Free Blur Content, and open its details. The permissions listed should match the table above. The optional site access appears only after you grant it.
 4. Compare the storage keys in this file with the constants in `src/shared/constants.ts` and the modules in `src/storage/`.
 
 ## Changes to this statement

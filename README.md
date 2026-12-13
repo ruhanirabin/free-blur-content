@@ -1,6 +1,6 @@
 # Free Blur Content
 
-Free Blur Content is a free, open-source Chrome extension. It hides private text on web pages, such as email addresses, card numbers, and API keys, so you can share your screen without showing it.
+Free Blur Content is a free, open-source Chrome extension, with a Firefox build. It hides private text on web pages, such as email addresses, card numbers, and API keys, so you can share your screen without showing it.
 
 It runs entirely in your browser. It does not send data anywhere. It has no paid version and needs no account.
 
@@ -148,9 +148,12 @@ Some sites should never be touched. Add a host to the excluded sites list in the
 
 ## Install a release
 
-Every tagged release is published with an installable ZIP. Download the newest one from the [releases page](https://github.com/ruhanirabin/free-blur-content/releases/latest), unzip it, then load it with **Load unpacked** as described in [Install from source](#install-from-source). The ZIP contains the built extension only, with `manifest.json` at its root. It has no source files, no `.git`, and no `.kilo` directory.
+Every tagged release is published with two installable ZIPs. Download the newest ones from the [releases page](https://github.com/ruhanirabin/free-blur-content/releases/latest). Each ZIP contains the built extension only, with `manifest.json` at its root. It has no source files, no `.git`, and no `.kilo` directory.
 
-To build the same ZIP yourself, run `npm run check` (or `npm run build` followed by `npm run package`). The result is `release/free-blur-content-X.Y.Z.zip`.
+- `free-blur-content-X.Y.Z.zip` is the Chrome build. Unzip it, then load it with **Load unpacked** on `chrome://extensions`, as described in [Install from source](#install-from-source).
+- `free-blur-content-firefox-X.Y.Z.zip` is the Firefox build. Unzip it, then load its `manifest.json` in Firefox as described in [Firefox](#firefox).
+
+To build the same ZIPs yourself, run `npm run check`. Or run `npm run build`, `npm run build:firefox`, and then `npm run package`. The results are `release/free-blur-content-X.Y.Z.zip` and `release/free-blur-content-firefox-X.Y.Z.zip`.
 
 ## Install from source
 
@@ -168,6 +171,10 @@ Then load the extension into Chrome:
 3. Choose **Load unpacked** and select the `dist/` folder inside this project.
 
 The `dist/` folder is created by the build. It is not stored in Git. After each rebuild, click the reload icon for the extension on `chrome://extensions`.
+
+### Firefox
+
+The Firefox build is the same code with a Firefox manifest. Run `npm run build:firefox` to write it to `dist-firefox/`. Until the add-on is listed on addons.mozilla.org, load it as a temporary add-on: open `about:debugging`, choose **This Firefox**, choose **Load Temporary Add-on**, and select `manifest.json` in `dist-firefox/`. Firefox removes temporary add-ons when it restarts, so load it again after a restart. The Firefox build needs Firefox 140 or later.
 
 ## Using the extension
 
@@ -254,14 +261,16 @@ Contributors and AI coding agents should read [CONTRIBUTING.md](CONTRIBUTING.md)
 
 | Command | What it does |
 | --- | --- |
-| `npm run build` | Builds the extension into `dist/`. |
+| `npm run build` | Builds the Chrome extension into `dist/`. |
+| `npm run build:firefox` | Builds the Firefox extension into `dist-firefox/`. |
+| `npm run package` | Writes the Chrome and Firefox ZIPs to `release/`. Needs both builds. |
 | `npm test` | Runs the unit tests. |
 | `npm run lint` | Runs ESLint. |
 | `npm run typecheck` | Runs the TypeScript compiler without writing files. |
 | `npm run audit:network` | Checks for network code and forbidden permissions. Needs `dist/`. |
 | `npm run check:version` | Confirms that the version matches in `package.json`, `package-lock.json`, `manifest.json`, and `CHANGELOG.md`. |
 | `npm run release -- <level>` | Publishes a release. The level is `major`, `minor`, `patch`, or an exact version. Add `--dry-run` to preview. See [docs/versioning.md](docs/versioning.md). |
-| `npm run check` | Runs lint, typecheck, unit tests, the version check, build, and the network audit. |
+| `npm run check` | Runs lint, typecheck, unit tests, the version check, both builds, packaging of both ZIPs, and the network audit. |
 | `npm run test:e2e` | Runs the end-to-end tests in a real Chromium. Needs `dist/`. |
 
 For the end-to-end tests, install Playwright's Chromium, then run:

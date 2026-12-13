@@ -18,7 +18,7 @@ labels: bug
 
 - Browser and version:
 - Operating system:
-- Free Blur Content version (from `chrome://extensions`):
+- Free Blur Content version (from `chrome://extensions`, or `about:debugging` on Firefox):
 
 ## Extra details
 

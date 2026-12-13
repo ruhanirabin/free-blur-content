@@ -6,6 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ## [Unreleased]
 
+### Added
+
+- A Firefox build of Free Blur Content. Firefox users can load it from `about:debugging` as a temporary add-on until it is listed on addons.mozilla.org. Chrome users are not affected.
+
+### Fixed
+
+- Granting site access from the popup now works in Firefox. Firefox only allows the permission prompt inside a user gesture, so the prompt no longer waits on an earlier check.
+
 ## [0.5.0] - 2026-12-13
 
 ### Added

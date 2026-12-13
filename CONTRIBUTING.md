@@ -14,7 +14,7 @@ If you are not sure whether an idea fits, open an issue first. It saves you time
 
 ## Set up your machine
 
-You need Node.js 24 or later, npm, and Chrome, Brave, or another Chromium-based browser.
+You need Node.js 24 or later, npm, and Chrome, Brave, or another Chromium-based browser. To test the Firefox build you also need Firefox 128 or later.
 
 ```sh
 git clone <repository-url>
