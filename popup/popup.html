@@ -11,28 +11,45 @@
   <body>
     <main class="popup">
       <header class="popup__header">
-        <div class="popup__title-row">
+        <div class="popup__brand">
+          <img class="popup__logo" src="icons/icon-48.png" alt="" width="36" height="36">
           <div class="popup__title-text">
             <h1>Free Blur Content</h1>
             <p id="version" class="version"></p>
           </div>
-          <button id="open-options" type="button">Options</button>
+          <div class="popup__header-actions">
+            <a id="donate-link" class="icon-button" href="#" target="_blank" rel="noopener noreferrer" aria-label="Support the project" title="Support the project">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 4.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            </a>
+            <button id="open-options" type="button" class="icon-button" aria-label="Open options" title="Options">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            </button>
+          </div>
         </div>
         <p id="origin" class="origin">Loading…</p>
-        <button id="open-toolbar" type="button" class="primary">Open toolbar</button>
+        <button id="open-toolbar" type="button" class="primary button-with-icon">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+          Open toolbar
+        </button>
       </header>
 
       <p id="page-warning" class="warning" hidden>This page cannot be blurred.</p>
 
       <section aria-labelledby="permission-heading" class="card">
-        <h2 id="permission-heading">Site access</h2>
+        <h2 id="permission-heading" class="card__heading">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Site access
+        </h2>
         <p id="permission-status" class="muted">Checking access…</p>
         <p class="hint">Chrome will show an “all sites” warning. Detection runs locally on this device; nothing is sent anywhere.</p>
         <button id="permission-button" type="button">Allow auto-detect on all sites</button>
       </section>
 
       <section aria-labelledby="site-heading" class="card">
-        <h2 id="site-heading">This site</h2>
+        <h2 id="site-heading" class="card__heading">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          This site
+        </h2>
         <label class="toggle" for="site-auto-detect">
           <input type="checkbox" id="site-auto-detect">
           <span>Auto-detect on this site</span>
@@ -53,7 +70,10 @@
       </section>
 
       <section aria-labelledby="global-heading" class="card">
-        <h2 id="global-heading">Blur style</h2>
+        <h2 id="global-heading" class="card__heading">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+          Blur style
+        </h2>
         <label for="style-select">Style</label>
         <select id="style-select">
           <option value="blur">Blur</option>
@@ -65,25 +85,57 @@
       </section>
 
       <section aria-labelledby="actions-heading" class="card">
-        <h2 id="actions-heading">Actions</h2>
+        <h2 id="actions-heading" class="card__heading">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          Actions
+        </h2>
         <div class="actions">
-          <button id="blur-selection" type="button">Blur selected text</button>
-          <button id="blur-element" type="button">Blur an element</button>
-          <button id="blur-region" type="button">Blur a region</button>
-          <button id="scan-now" type="button">Run scan now</button>
-          <button id="clear-blurs" type="button">Remove all blur on this page</button>
+          <button id="blur-selection" type="button" class="button-with-icon">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+            Blur selected text
+          </button>
+          <button id="blur-element" type="button" class="button-with-icon">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+            Blur an element
+          </button>
+          <button id="blur-region" type="button" class="button-with-icon">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.13 1L6 16a2 2 0 0 0 2 2h15"/><path d="M1 6.13L16 6a2 2 0 0 1 2 2v15"/></svg>
+            Blur a region
+          </button>
+          <button id="scan-now" type="button" class="button-with-icon">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+            Run scan now
+          </button>
+          <button id="clear-blurs" type="button" class="button-with-icon">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            Remove all blur on this page
+          </button>
         </div>
       </section>
 
       <section aria-labelledby="profiles-heading" class="card">
-        <h2 id="profiles-heading">Profiles</h2>
+        <h2 id="profiles-heading" class="card__heading">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          Profiles
+        </h2>
         <label for="profile-select">Profile</label>
         <select id="profile-select"></select>
-        <button id="apply-profile" type="button">Apply profile</button>
+        <button id="apply-profile" type="button" class="button-with-icon">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 10"/></svg>
+          Apply profile
+        </button>
         <label for="profile-name">Profile name</label>
         <input type="text" id="profile-name" maxlength="60" autocomplete="off" placeholder="Profile name">
-        <button id="save-profile" type="button">Save current blurs</button>
-        <button id="next-profile" type="button">Next profile</button>
+        <div class="button-row">
+          <button id="save-profile" type="button" class="button-with-icon">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            Save current blurs
+          </button>
+          <button id="next-profile" type="button" class="button-with-icon">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="13 17 18 12 13 7"/><polyline points="6 17 11 12 6 7"/></svg>
+            Next profile
+          </button>
+        </div>
       </section>
 
       <p id="status" class="status" role="status" aria-live="polite"></p>

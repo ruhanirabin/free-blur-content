@@ -102,7 +102,7 @@ The toolbar is a small bar at the bottom of the page. It stays hidden until you 
 - Right-click the page and choose **Open toolbar**.
 - Press `Alt+Shift+T`.
 
-While it is open, the toolbar outlines every blur so you can see what is hidden. Click an outline to remove that blur. A blur you saved stays removed. Auto-detected text comes back on the next scan, so use **Remove all** if you want it gone and scanning paused. The bar shows how many blurs are active, and it has buttons for auto-detect, blurring an element, a region, or your selection, running a scan, applying the next profile, and removing all blur.
+While it is open, the toolbar outlines every blur so you can see what is hidden. Click an outline to remove that blur. A blur you saved stays removed. Auto-detected text comes back on the next scan, so use **Remove all** if you want it gone and scanning paused. The bar shows how many blurs are active, and it has icon buttons for auto-detect, blurring an element, a region, or your selection, running a scan, applying the next profile, and removing all blur. Hover or focus a button to see a tooltip that names the action, plus its keyboard shortcut where one exists.
 
 The X button cancels an active element or region pick, leaves edit mode, and hides the bar. It does not remove any blur. The blurs stay exactly as they were. Nothing about the toolbar's open or closed state is saved, so a reload starts hidden again. If you want one toolbar on every tab, turn on **Show the toolbar automatically on every page** in the options page. It appears in the top-level page, not in embedded frames.
 
@@ -182,7 +182,7 @@ The Firefox build is the same code with a Firefox manifest. Run `npm run build:f
 
 Click the toolbar icon to open the popup. It has these parts:
 
-- The header shows the installed version and an **Options** button that opens the options page.
+- The header shows the installed version, a heart icon that opens the donation link, and a gear icon that opens the options page.
 - **Open toolbar.** Opens the floating toolbar on the current page.
 - **Site access.** Grants permission for auto-detect and share detection on all sites. This is optional. See [Permissions](#permissions).
 - **This site.** Turns auto-detect and share detection on or off for the current site, and excludes the site entirely.
@@ -197,7 +197,8 @@ Open the options page from the **Options** button in the popup, or from the exte
 - Global defaults, the category switches (including Domain names, IP addresses, and Keywords), and the **Show the toolbar automatically** switch. Auto-detect is off by default; turn it on here or per site.
 - A keywords list, one word or phrase per line. Enable the Keywords category to blur them. Matching is case-insensitive and whole-word.
 - The excluded sites list, one host per line.
-- The installed version, shown in the footer.
+- The installed version, shown in the header.
+- A toast at the bottom of the viewport confirms each save, so it is visible without scrolling.
 - The profile list, with rename, export, delete, and import.
 - A reference for the keyboard shortcuts.
 - A support link.

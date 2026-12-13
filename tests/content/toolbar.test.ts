@@ -30,6 +30,12 @@ function host(): HTMLElement | null {
   return document.querySelector('fbc-toolbar');
 }
 
+function shadowCount(): HTMLElement {
+  const el = host()?.shadowRoot?.querySelector<HTMLElement>('.count');
+  if (!el) throw new Error('missing count');
+  return el;
+}
+
 function shadowButton(action: string): HTMLButtonElement {
   const root = host()?.shadowRoot;
   const button = root?.querySelector<HTMLButtonElement>(`button[data-action="${action}"]`);
@@ -67,14 +73,47 @@ describe('toolbar lifecycle', () => {
   it('paints the count with correct pluralization', () => {
     const toolbar = createToolbar(makeCallbacks().callbacks);
     toolbar.show();
-    const count = host()?.shadowRoot?.querySelector('.count');
-    expect(count?.textContent).toBe('0 blurs');
+    const count = shadowCount();
+    expect(count.textContent).toBe('0 blurs');
     toolbar.setCount(1);
-    expect(count?.textContent).toBe('1 blur');
+    expect(count.textContent).toBe('1 blur');
     toolbar.setCount(4);
-    expect(count?.textContent).toBe('4 blurs');
+    expect(count.textContent).toBe('4 blurs');
     toolbar.setCount(-2);
-    expect(count?.textContent).toBe('0 blurs');
+    expect(count.textContent).toBe('0 blurs');
+  });
+
+  it('marks the count when there are blurs', () => {
+    const toolbar = createToolbar(makeCallbacks().callbacks);
+    toolbar.show();
+    const count = shadowCount();
+    expect(count.dataset.hasBlurs).toBe('false');
+    toolbar.setCount(2);
+    expect(count.dataset.hasBlurs).toBe('true');
+    toolbar.setCount(0);
+    expect(count.dataset.hasBlurs).toBe('false');
+  });
+
+  it('gives every action a named hover tip with an icon', () => {
+    const toolbar = createToolbar(makeCallbacks().callbacks);
+    toolbar.show();
+    for (const action of ['toggle', 'element', 'region', 'selection', 'scan', 'profile', 'clear', 'close']) {
+      const button = shadowButton(action);
+      expect(button.querySelector('svg')).not.toBeNull();
+      const tip = button.querySelector('.tip');
+      expect(tip?.textContent?.trim().length).toBeGreaterThan(0);
+      expect(button.getAttribute('aria-label')).toBe(tip?.textContent?.replace(/\s*Alt\+Shift\+[A-Z]$/, '').trim());
+    }
+    expect(shadowButton('selection').querySelector('.tip kbd')?.textContent).toBe('Alt+Shift+B');
+  });
+
+  it('names the auto-detect state in the toggle label', () => {
+    const toolbar = createToolbar(makeCallbacks().callbacks);
+    toolbar.show();
+    const toggle = shadowButton('toggle');
+    expect(toggle.textContent).toContain('Auto-detect');
+    toolbar.setAutoDetect(true);
+    expect(toggle.textContent).toContain('Scanning');
   });
 
   it('reflects auto-detect state on the toggle', () => {

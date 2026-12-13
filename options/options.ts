@@ -5,7 +5,7 @@ import { CATEGORIES } from '../src/shared/types';
 import { DONATION_URL } from '../src/shared/constants';
 import { getSettings, setSettings } from '../src/storage/settings';
 import { MAX_IMPORT_BYTES } from '../src/storage/profiles';
-import { byId, setStatus } from '../src/ui/dom';
+import { byId } from '../src/ui/dom';
 import { formatTime, formatError } from '../src/ui/format';
 import { nextDeleteConfirm } from '../src/ui/profiles';
 import { excludedCountLabel, parseExcludedHostsText } from '../src/ui/exclusions';
@@ -49,11 +49,26 @@ const profileList = byId<HTMLDivElement>('profile-list');
 const profilesEmpty = byId<HTMLParagraphElement>('profiles-empty');
 const importFile = byId<HTMLInputElement>('import-file');
 const donationLink = byId<HTMLAnchorElement>('donation-link');
-const statusEl = byId<HTMLParagraphElement>('status');
+const toastEl = byId<HTMLDivElement>('toast');
 const versionLabel = byId<HTMLParagraphElement>('version');
 
 let settings: Settings | null = null;
 let armedDeleteId: string | null = null;
+
+function icon(templateId: string): SVGElement {
+  const template = byId<HTMLTemplateElement>(templateId);
+  const svg = template.content.firstElementChild;
+  if (!(svg instanceof SVGElement)) throw new Error(`Missing icon: ${templateId}`);
+  return svg.cloneNode(true) as SVGElement;
+}
+
+function iconButton(label: string, templateId: string): HTMLButtonElement {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.classList.add('button-with-icon');
+  button.append(icon(templateId), document.createTextNode(label));
+  return button;
+}
 
 function errorText(error: unknown): string {
   return error instanceof Error && error.message.length > 0 ? error.message : 'Something went wrong.';
@@ -64,8 +79,24 @@ function keywordCountLabel(keywords: string[]): string {
   return `${keywords.length} keyword${keywords.length === 1 ? '' : 's'}`;
 }
 
+let toastTimer: number | undefined;
+
+function showToast(message: string, kind: 'info' | 'success' | 'error' = 'info'): void {
+  toastEl.textContent = message;
+  toastEl.dataset.kind = kind;
+  toastEl.hidden = false;
+  requestAnimationFrame(() => toastEl.classList.add('visible'));
+  window.clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => {
+    toastEl.classList.remove('visible');
+    toastTimer = window.setTimeout(() => {
+      toastEl.hidden = true;
+    }, 200);
+  }, 4000);
+}
+
 function showError(error: unknown): void {
-  setStatus(statusEl, errorText(error), 'error');
+  showToast(errorText(error), 'error');
 }
 
 function run(task: () => Promise<void>): void {
@@ -73,13 +104,13 @@ function run(task: () => Promise<void>): void {
 }
 
 function reportError(result: ApiResult<unknown>): void {
-  setStatus(statusEl, formatError(result) || 'Something went wrong.', 'error');
+  showToast(formatError(result) || 'Something went wrong.', 'error');
 }
 
 async function savePatch(patch: Parameters<typeof setSettings>[0]): Promise<void> {
   try {
     settings = await setSettings(patch);
-    setStatus(statusEl, 'Saved.', 'success');
+    showToast('Saved.', 'success');
   } catch (error) {
     showError(error);
   }
@@ -142,9 +173,7 @@ function renderProfiles(profiles: Profile[]): void {
     const entryWord = profile.entries.length === 1 ? 'entry' : 'entries';
     meta.textContent = `${scope} · ${profile.entries.length} ${entryWord} · updated ${formatTime(profile.updatedAt)}`;
 
-    const renameButton = document.createElement('button');
-    renameButton.type = 'button';
-    renameButton.textContent = 'Rename';
+    const renameButton = iconButton('Rename', 'icon-rename');
 
     const renameInput = document.createElement('input');
     renameInput.type = 'text';
@@ -153,9 +182,7 @@ function renderProfiles(profiles: Profile[]): void {
     renameInput.value = profile.name;
     renameInput.hidden = true;
 
-    const renameSave = document.createElement('button');
-    renameSave.type = 'button';
-    renameSave.textContent = 'Save';
+    const renameSave = iconButton('Save', 'icon-save');
     renameSave.hidden = true;
 
     renameButton.addEventListener('click', () => {
@@ -170,7 +197,7 @@ function renderProfiles(profiles: Profile[]): void {
       run(async () => {
         const name = renameInput.value.trim();
         if (!name) {
-          setStatus(statusEl, 'Profile name cannot be empty.', 'error');
+          showToast('Profile name cannot be empty.', 'error');
           return;
         }
         const result = await sendMessage({ type: 'profile:rename', profileId: profile.id, name });
@@ -178,14 +205,12 @@ function renderProfiles(profiles: Profile[]): void {
           reportError(result);
           return;
         }
-        setStatus(statusEl, `Renamed to "${result.data.name}".`, 'success');
+        showToast(`Renamed to "${result.data.name}".`, 'success');
         await refreshProfiles();
       });
     });
 
-    const exportButton = document.createElement('button');
-    exportButton.type = 'button';
-    exportButton.textContent = 'Export';
+    const exportButton = iconButton('Export', 'icon-export');
     exportButton.addEventListener('click', () => {
       run(async () => {
         const result = await sendMessage({ type: 'profile:export', profileId: profile.id });
@@ -202,21 +227,19 @@ function renderProfiles(profiles: Profile[]): void {
         anchor.click();
         anchor.remove();
         URL.revokeObjectURL(url);
-        setStatus(statusEl, `Exported "${profile.name}".`, 'success');
+        showToast(`Exported "${profile.name}".`, 'success');
       });
     });
 
-    const deleteButton = document.createElement('button');
-    deleteButton.type = 'button';
-    deleteButton.textContent = 'Delete';
-    deleteButton.className = 'danger';
+    const deleteButton = iconButton('Delete', 'icon-delete');
+    deleteButton.classList.add('danger');
     deleteButton.addEventListener('click', () => {
       run(async () => {
         const next = nextDeleteConfirm(armedDeleteId, profile.id);
         armedDeleteId = next.armedId;
         if (!next.confirmed) {
-          deleteButton.textContent = 'Confirm delete';
-          setStatus(statusEl, `Click again to delete "${profile.name}".`, 'info');
+          deleteButton.replaceChildren(icon('icon-delete'), document.createTextNode('Confirm delete'));
+          showToast(`Click again to delete "${profile.name}".`, 'info');
           return;
         }
         const result = await sendMessage({ type: 'profile:delete', profileId: profile.id });
@@ -224,7 +247,7 @@ function renderProfiles(profiles: Profile[]): void {
           reportError(result);
           return;
         }
-        setStatus(statusEl, `Deleted "${profile.name}".`, 'success');
+        showToast(`Deleted "${profile.name}".`, 'success');
         await refreshProfiles();
       });
     });
@@ -296,12 +319,12 @@ saveKeywordsButton.addEventListener('click', () => {
   run(async () => {
     const rawLines = keywordsField.value.split('\n').map((line) => line.trim()).filter(Boolean);
     if (rawLines.length > MAX_KEYWORDS) {
-      setStatus(statusEl, `Too many keywords. Keep at most ${MAX_KEYWORDS}.`, 'error');
+      showToast(`Too many keywords. Keep at most ${MAX_KEYWORDS}.`, 'error');
       return;
     }
     const tooLong = rawLines.find((line) => line.length > MAX_KEYWORD_LENGTH);
     if (tooLong) {
-      setStatus(statusEl, `Keyword exceeds ${MAX_KEYWORD_LENGTH} characters: ${tooLong.slice(0, 40)}…`, 'error');
+      showToast(`Keyword exceeds ${MAX_KEYWORD_LENGTH} characters: ${tooLong.slice(0, 40)}…`, 'error');
       return;
     }
     const parsed = parseKeywordsText(keywordsField.value);
@@ -309,7 +332,7 @@ saveKeywordsButton.addEventListener('click', () => {
       settings = await setSettings({ keywords: parsed });
       keywordsField.value = settings.keywords.join('\n');
       keywordsCount.textContent = keywordCountLabel(settings.keywords);
-      setStatus(statusEl, 'Saved.', 'success');
+      showToast('Saved.', 'success');
     } catch (error) {
       showError(error);
     }
@@ -320,14 +343,14 @@ saveExcludedHosts.addEventListener('click', () => {
   run(async () => {
     const parsed = parseExcludedHostsText(excludedHosts.value);
     if (parsed.invalid.length > 0) {
-      setStatus(statusEl, `Invalid host: ${parsed.invalid[0]}`, 'error');
+      showToast(`Invalid host: ${parsed.invalid[0]}`, 'error');
       return;
     }
     try {
       settings = await setSettings({ excludedHosts: parsed.hosts });
       excludedHosts.value = settings.excludedHosts.join('\n');
       excludedCount.textContent = excludedCountLabel(settings.excludedHosts);
-      setStatus(statusEl, 'Saved.', 'success');
+      showToast('Saved.', 'success');
     } catch (error) {
       showError(error);
     }
@@ -349,14 +372,14 @@ importFile.addEventListener('change', () => {
     if (!file) return;
     try {
       if (file.size > MAX_IMPORT_BYTES) {
-        setStatus(statusEl, 'Import exceeds the 1 MB size limit.', 'error');
+        showToast('Import exceeds the 1 MB size limit.', 'error');
         return;
       }
       let json: string;
       try {
         json = await file.text();
       } catch {
-        setStatus(statusEl, 'Could not read the selected file.', 'error');
+        showToast('Could not read the selected file.', 'error');
         return;
       }
       const result = await sendMessage({ type: 'profile:import', json });
@@ -364,7 +387,7 @@ importFile.addEventListener('change', () => {
         reportError(result);
         return;
       }
-      setStatus(statusEl, `Imported "${result.data.name}".`, 'success');
+      showToast(`Imported "${result.data.name}".`, 'success');
       await refreshProfiles();
     } finally {
       importFile.value = '';

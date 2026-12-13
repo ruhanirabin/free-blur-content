@@ -2,6 +2,7 @@
 import { sendMessage } from '../src/shared/messages';
 import type { BlurStyle, Settings } from '../src/shared/types';
 import { siteKey } from '../src/shared/constants';
+import { DONATION_URL } from '../src/shared/constants';
 import { getSiteState, setSiteState } from '../src/storage/site';
 import { byId, setStatus } from '../src/ui/dom';
 import { getActiveTabOrigin } from '../src/ui/activeTab';
@@ -14,6 +15,7 @@ const PERMISSION_ORIGINS = ['http://*/*', 'https://*/*'];
 const originEl = byId<HTMLParagraphElement>('origin');
 const versionEl = byId<HTMLParagraphElement>('version');
 const openOptionsButton = byId<HTMLButtonElement>('open-options');
+const donateLink = byId<HTMLAnchorElement>('donate-link');
 const pageWarning = byId<HTMLParagraphElement>('page-warning');
 const permissionStatus = byId<HTMLParagraphElement>('permission-status');
 const permissionButton = byId<HTMLButtonElement>('permission-button');
@@ -182,6 +184,7 @@ async function refreshProfiles(): Promise<void> {
 
 async function init(): Promise<void> {
   versionEl.textContent = `v${chrome.runtime.getManifest().version}`;
+  donateLink.href = DONATION_URL;
   origin = await getActiveTabOrigin();
   if (!origin) {
     originEl.textContent = 'No site';

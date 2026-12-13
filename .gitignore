@@ -6,3 +6,8 @@ coverage/
 playwright-report/
 test-results/
 .kilo/
+.impeccable/
+
+.github/skills/impeccable/
+.github/agents/impeccable-*.agent.md
+.github/hooks/impeccable.json
