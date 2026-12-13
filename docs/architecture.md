@@ -20,7 +20,7 @@ Free Blur Content is a Manifest V3 extension. It has a service worker, two conte
 
 | Key | Owner | Contents |
 | --- | --- | --- |
-| `settings` | `src/storage/settings.ts` | Global settings, including the excluded host list and the toolbar auto-open flag. |
+| `settings` | `src/storage/settings.ts` | Global settings, including the excluded host list, the keyword list, and the toolbar auto-open flag. |
 | `site:<origin>` | `src/storage/site.ts` | Blur records and the optional per-site `autoDetect` and `shareDetection` overrides. |
 | `profiles` | `src/storage/profiles.ts` | Profile store: profiles and `lastAppliedId`. |
 

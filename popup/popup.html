@@ -11,7 +11,13 @@
   <body>
     <main class="popup">
       <header class="popup__header">
-        <h1>Free Blur Content</h1>
+        <div class="popup__title-row">
+          <div class="popup__title-text">
+            <h1>Free Blur Content</h1>
+            <p id="version" class="version"></p>
+          </div>
+          <button id="open-options" type="button">Options</button>
+        </div>
         <p id="origin" class="origin">Loading…</p>
         <button id="open-toolbar" type="button" class="primary">Open toolbar</button>
       </header>
@@ -36,6 +42,7 @@
           <input type="checkbox" id="site-share">
           <span>Share detection on this site</span>
         </label>
+        <p class="hint">When this page starts a screen share from inside the page, it blurs page content before the stream begins and shows a LIVE badge. It cannot see shares started from your operating system or other apps. It is not a recorder and nothing is uploaded.</p>
         <p id="site-share-hint" class="hint" hidden>Needs site access. Allow it above.</p>
         <label class="toggle" for="site-excluded">
           <input type="checkbox" id="site-excluded">

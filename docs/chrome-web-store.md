@@ -21,7 +21,8 @@ Detection runs in your browser:
 - Email addresses, payment card numbers (Luhn check and brand prefix), IBANs (mod-97 check), US Social Security numbers in dashed form, and phone numbers.
 - API keys by prefix (AWS, GitHub, Stripe, Google, Slack), JSON Web Tokens, PEM private keys, and database connection strings with credentials.
 - Bitcoin and Ethereum addresses.
-- Optional detectors for amounts of money, dates of birth, and postal addresses. These are off by default and are heuristic.
+- Optional detectors for amounts of money, dates of birth, postal addresses, bare domain names, and IPv4 and IPv6 addresses. These are off by default and are heuristic.
+- Your own keywords list. Add words or phrases in the options page; matching is case-insensitive and whole-word. Off until you add keywords and enable the Keywords category.
 
 Password fields are always blurred. The extension does not read their values.
 

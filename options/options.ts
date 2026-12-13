@@ -9,6 +9,7 @@ import { byId, setStatus } from '../src/ui/dom';
 import { formatTime, formatError } from '../src/ui/format';
 import { nextDeleteConfirm } from '../src/ui/profiles';
 import { excludedCountLabel, parseExcludedHostsText } from '../src/ui/exclusions';
+import { MAX_KEYWORDS, MAX_KEYWORD_LENGTH, parseKeywordsText } from '../src/shared/keywords';
 
 const CATEGORY_META: Record<Category, { label: string; description: string; heuristic: boolean }> = {
   email: { label: 'Email addresses', description: 'Standard email addresses.', heuristic: false },
@@ -25,6 +26,9 @@ const CATEGORY_META: Record<Category, { label: string; description: string; heur
   money: { label: 'Amounts', description: 'Currency amounts. Off by default; heuristic.', heuristic: true },
   dob: { label: 'Dates of birth', description: 'Dates that look like birth dates. Off by default; heuristic.', heuristic: true },
   address: { label: 'Addresses', description: 'Postal addresses. Off by default; heuristic.', heuristic: true },
+  domain: { label: 'Domain names', description: 'Bare domain names such as example.com. Off by default; heuristic.', heuristic: true },
+  keyword: { label: 'Keywords', description: 'Your own list of words or phrases to blur. Case-insensitive. Off by default.', heuristic: false },
+  ip: { label: 'IP addresses', description: 'IPv4 and IPv6 addresses such as 192.168.0.1 or 2606:4700::1111. Off by default.', heuristic: false },
 };
 
 const autoDetect = byId<HTMLInputElement>('auto-detect');
@@ -34,6 +38,9 @@ const showToolbar = byId<HTMLInputElement>('show-toolbar');
 const excludedHosts = byId<HTMLTextAreaElement>('excluded-hosts');
 const saveExcludedHosts = byId<HTMLButtonElement>('save-excluded-hosts');
 const excludedCount = byId<HTMLParagraphElement>('excluded-count');
+const keywordsField = byId<HTMLTextAreaElement>('keywords');
+const saveKeywordsButton = byId<HTMLButtonElement>('save-keywords');
+const keywordsCount = byId<HTMLParagraphElement>('keywords-count');
 const styleSelect = byId<HTMLSelectElement>('style-select');
 const strengthRange = byId<HTMLInputElement>('strength-range');
 const strengthValue = byId<HTMLOutputElement>('strength-value');
@@ -50,6 +57,11 @@ let armedDeleteId: string | null = null;
 
 function errorText(error: unknown): string {
   return error instanceof Error && error.message.length > 0 ? error.message : 'Something went wrong.';
+}
+
+function keywordCountLabel(keywords: string[]): string {
+  if (keywords.length === 0) return 'No keywords';
+  return `${keywords.length} keyword${keywords.length === 1 ? '' : 's'}`;
 }
 
 function showError(error: unknown): void {
@@ -239,6 +251,8 @@ async function loadSettings(): Promise<void> {
   showToolbar.checked = settings.showToolbar;
   excludedHosts.value = settings.excludedHosts.join('\n');
   excludedCount.textContent = excludedCountLabel(settings.excludedHosts);
+  keywordsField.value = settings.keywords.join('\n');
+  keywordsCount.textContent = keywordCountLabel(settings.keywords);
   styleSelect.value = settings.style;
   strengthRange.value = String(settings.strength);
   strengthValue.value = String(settings.strength);
@@ -271,6 +285,35 @@ showToolbar.addEventListener('change', () => {
 excludedHosts.addEventListener('input', () => {
   const parsed = parseExcludedHostsText(excludedHosts.value);
   excludedCount.textContent = excludedCountLabel(parsed.hosts);
+});
+
+keywordsField.addEventListener('input', () => {
+  const parsed = parseKeywordsText(keywordsField.value);
+  keywordsCount.textContent = keywordCountLabel(parsed);
+});
+
+saveKeywordsButton.addEventListener('click', () => {
+  run(async () => {
+    const rawLines = keywordsField.value.split('\n').map((line) => line.trim()).filter(Boolean);
+    if (rawLines.length > MAX_KEYWORDS) {
+      setStatus(statusEl, `Too many keywords. Keep at most ${MAX_KEYWORDS}.`, 'error');
+      return;
+    }
+    const tooLong = rawLines.find((line) => line.length > MAX_KEYWORD_LENGTH);
+    if (tooLong) {
+      setStatus(statusEl, `Keyword exceeds ${MAX_KEYWORD_LENGTH} characters: ${tooLong.slice(0, 40)}…`, 'error');
+      return;
+    }
+    const parsed = parseKeywordsText(keywordsField.value);
+    try {
+      settings = await setSettings({ keywords: parsed });
+      keywordsField.value = settings.keywords.join('\n');
+      keywordsCount.textContent = keywordCountLabel(settings.keywords);
+      setStatus(statusEl, 'Saved.', 'success');
+    } catch (error) {
+      showError(error);
+    }
+  });
 });
 
 saveExcludedHosts.addEventListener('click', () => {

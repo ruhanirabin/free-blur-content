@@ -6,6 +6,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-13
+
+### Added
+
+- An **IP addresses** detector. Matches IPv4 addresses with valid octets (0-255, no leading zeros) and IPv6 addresses in full or `::` form, including embedded-IPv4 forms. MAC addresses and clock times are skipped. Off by default.
+- A **Domain names** detector. It matches domains such as `example.com` and `mail.example.co.uk`, including the domain part of an email address when the Email category is off. Off by default, because it is a heuristic. When both Email and Domain are on, the email match wins for addresses, and standalone domains are still blurred.
+- A **Keywords** category. Add your own words or phrases in the options page (one per line) and they are blurred case-insensitively on whole-word boundaries. Off by default.
+- The popup header now shows the installed version and an **Options** button that opens the options page.
+
+### Changed
+
+- Auto-detect is now off by default. Turn it on in the options page, or per site in the popup.
+- Turning detector categories, keywords, style, or strength on or off now updates open pages on the next scan instead of waiting for a reload, and changing settings now rescans pages with auto-detect on.
+- The popup's share-detection switch now explains that it covers only shares the page starts itself, that the page cannot see shares from your operating system, and that nothing is recorded or uploaded.
+
 ## [0.4.0] - 2026-12-12
 
 ### Added
@@ -49,6 +64,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 - An options page with global defaults, category switches, profile management, and an optional donation link.
 - Continuous integration for lint, typecheck, unit tests, build, the network audit, and the end-to-end tests.
 
-[Unreleased]: https://github.com/ruhanirabin/free-blur-content/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/ruhanirabin/free-blur-content/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/ruhanirabin/free-blur-content/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/ruhanirabin/free-blur-content/compare/v0.1.0...v0.4.0
 [0.1.0]: https://github.com/ruhanirabin/free-blur-content/releases/tag/v0.1.0

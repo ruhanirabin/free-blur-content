@@ -17,7 +17,7 @@ To do its job, the extension reads some text from the pages where it runs:
 - **Selected text.** Blur selection reads the text you select in the top frame. If you blur it, the text is stored (see below).
 - **Password fields.** Password boxes are always blurred. The extension never reads what you typed in them.
 - **Screen-share events.** The extension sees that a page started a screen share and that the share ended. It does not capture, read, or record the shared screen.
-- **Your settings and profile actions.** Your switches, style, strength, the excluded hostnames you enter, and the profiles you save, rename, export, or import.
+- **Your settings and profile actions.** Your switches, style, strength, the excluded hostnames you enter, the keywords you enter, and the profiles you save, rename, export, or import.
 
 ## What is stored, and where
 
@@ -25,7 +25,7 @@ The extension stores everything in `chrome.storage.local`, which is part of your
 
 | Key | What it holds |
 | --- | --- |
-| `settings` | Global defaults. Covers auto-detect, share detection, the cover during a share, style, strength, the category switches, whether the floating toolbar opens on every page, and the list of excluded hostnames you chose. |
+| `settings` | Global defaults. Covers auto-detect, share detection, the cover during a share, style, strength, the category switches, the list of keywords you enter, the excluded hostnames you chose, and whether the floating toolbar opens on every page. |
 | `site:<origin>` | Blur records for each site, and any per-site choices for auto-detect and share detection. |
 | `profiles` | Your saved profiles, the data format version, and the ID of the profile you applied last. |
 

@@ -37,7 +37,8 @@ function stubChrome(): void {
     },
     storage: {
       local: {
-        get: vi.fn(async () => ({})),
+        get: vi.fn(async (key?: string) =>
+          key === 'settings' ? { settings: { schemaVersion: 1, autoDetect: true } } : {}),
         set: vi.fn(async () => undefined),
       },
       onChanged: {

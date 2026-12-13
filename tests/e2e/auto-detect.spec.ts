@@ -19,6 +19,7 @@ test.afterAll(async () => {
 
 test.beforeEach(async () => {
   await session?.resetState();
+  await session?.enableAutoDetect();
 });
 
 async function autoSpans(page: Page): Promise<Array<{ category: string | null; text: string; filter: string; kind: string | null }>> {

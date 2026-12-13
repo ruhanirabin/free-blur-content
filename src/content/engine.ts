@@ -10,6 +10,7 @@ import type {
   Settings,
   SiteState,
 } from '../shared/types';
+import type { DetectOptions } from '../detectors/index';
 import { getSettings } from '../storage/settings';
 import { getSiteState, setSiteState } from '../storage/site';
 import * as detectorModule from '../detectors/index';
@@ -26,7 +27,11 @@ import { applyElementVisual, applySpanVisual, clearElementVisual, ensureStyles, 
 import { sanitizeSiteState } from './validate';
 import { startPick } from './pick';
 
-type DetectFn = (input: string, enabled: Partial<Record<Category, boolean>>) => Match[];
+type DetectFn = (
+  input: string,
+  enabled: Partial<Record<Category, boolean>>,
+  options?: DetectOptions,
+) => Match[];
 const bundledDetect = (detectorModule as unknown as { detectAll?: DetectFn }).detectAll;
 
 export interface BlurEngine {
@@ -311,6 +316,10 @@ export function createBlurEngine(options: BlurEngineOptions = {}): BlurEngine {
     return out;
   }
 
+  function detectOptions(): DetectOptions {
+    return { keywords: settings?.keywords ?? [] };
+  }
+
   function autoMatches(
     node: Text,
     categories: Partial<Record<Category, boolean>>,
@@ -319,7 +328,7 @@ export function createBlurEngine(options: BlurEngineOptions = {}): BlurEngine {
     fallbackStrength: number,
   ): NodeMatch[] {
     const out: NodeMatch[] = [];
-    for (const match of detect(node.data, categories)) {
+    for (const match of detect(node.data, categories, detectOptions())) {
       if (!categories[match.category]) continue;
       if (match.start < 0 || match.end <= match.start || match.end > node.data.length) continue;
       const bound = categoryOf.get(match.category);
@@ -440,7 +449,7 @@ export function createBlurEngine(options: BlurEngineOptions = {}): BlurEngine {
     if (!text) return false;
     const only: Partial<Record<Category, boolean>> = {};
     only[category] = true;
-    return detect(text, only).some(
+    return detect(text, only, detectOptions()).some(
       (match) => match.category === category && match.start === 0 && match.end === text.length,
     );
   }
@@ -545,6 +554,7 @@ export function createBlurEngine(options: BlurEngineOptions = {}): BlurEngine {
       autoDetect,
       settings?.style ?? '',
       settings?.strength ?? 0,
+      settings?.keywords ?? [],
       enabled,
       textRecords,
       autoRecords,
@@ -554,7 +564,9 @@ export function createBlurEngine(options: BlurEngineOptions = {}): BlurEngine {
   async function applyAll(runAuto: boolean): Promise<ScanResult> {
     const version = lifecycleVersion;
     ensureStyles();
-    if (!settings) settings = await getSettings();
+    const loadedSettings = await getSettings();
+    if (version !== lifecycleVersion) return { applied: 0, skipped: 0 };
+    settings = loadedSettings;
     const site = await readSiteState();
     if (version !== lifecycleVersion) return { applied: 0, skipped: 0 };
     if (!autoDetectTouched) autoDetect = site.autoDetect ?? settings.autoDetect;

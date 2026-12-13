@@ -24,11 +24,14 @@ const DEFAULT_CATEGORIES: CategoryToggles = {
   money: false,
   dob: false,
   address: false,
+  domain: false,
+  keyword: false,
+  ip: false,
 };
 
 export const DEFAULT_SETTINGS: Settings = {
   schemaVersion: SCHEMA_VERSION,
-  autoDetect: true,
+  autoDetect: false,
   style: 'blur',
   strength: 5,
   categories: DEFAULT_CATEGORIES,
@@ -36,4 +39,5 @@ export const DEFAULT_SETTINGS: Settings = {
   shareDetection: true,
   showToolbar: false,
   excludedHosts: [],
+  keywords: [],
 };

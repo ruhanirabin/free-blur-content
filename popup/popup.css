@@ -76,7 +76,7 @@ body {
   .warning { background: #4a1f1a; color: #f5b7b1; }
 }
 label { font-weight: 600; }
-select, input[type="text"], input[type="range"] {
+input[type="text"], input[type="range"] {
   width: 100%;
   font: inherit;
   padding: 6px;
@@ -84,6 +84,25 @@ select, input[type="text"], input[type="range"] {
   border: 1px solid rgba(128, 128, 128, 0.5);
   background: transparent;
   color: inherit;
+}
+select {
+  width: 100%;
+  font: inherit;
+  padding: 6px;
+  border-radius: 6px;
+  border: 1px solid rgba(128, 128, 128, 0.5);
+  background-color: #fff;
+  color: #111;
+}
+option {
+  background-color: #fff;
+  color: #111;
+}
+@media (prefers-color-scheme: dark) {
+  select, option {
+    background-color: #202124;
+    color: #e8eaed;
+  }
 }
 button {
   font: inherit;
@@ -133,4 +152,27 @@ button.primary {
 button.primary:hover:not(:disabled) {
   background: #1765cc;
   border-color: #1765cc;
+}
+.popup__title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.popup__title-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.version {
+  margin: 0;
+  font-size: 11px;
+  color: #777;
+}
+@media (prefers-color-scheme: dark) {
+  .version { color: #999; }
+}
+.popup__title-row button {
+  text-align: center;
+  padding: 5px 12px;
 }

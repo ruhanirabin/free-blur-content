@@ -60,7 +60,7 @@ header h1 {
   .muted { color: #999; }
 }
 label { font-weight: 600; }
-select, input[type="text"], input[type="range"], input[type="file"] {
+input[type="text"], input[type="range"], input[type="file"] {
   font: inherit;
   padding: 6px;
   border-radius: 6px;
@@ -68,6 +68,25 @@ select, input[type="text"], input[type="range"], input[type="file"] {
   background: transparent;
   color: inherit;
   max-width: 320px;
+}
+select {
+  font: inherit;
+  padding: 6px;
+  border-radius: 6px;
+  border: 1px solid rgba(128, 128, 128, 0.5);
+  background-color: #fff;
+  color: #111;
+  max-width: 320px;
+}
+option {
+  background-color: #fff;
+  color: #111;
+}
+@media (prefers-color-scheme: dark) {
+  select, option {
+    background-color: #202124;
+    color: #e8eaed;
+  }
 }
 button {
   font: inherit;

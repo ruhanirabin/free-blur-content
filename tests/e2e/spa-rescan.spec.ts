@@ -18,6 +18,7 @@ test.afterAll(async () => {
 
 test.beforeEach(async () => {
   await session?.resetState();
+  await session?.enableAutoDetect();
 });
 
 test('an email inserted after load is blurred within one second without a reload', async () => {

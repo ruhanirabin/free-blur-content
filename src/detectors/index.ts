@@ -13,6 +13,13 @@ import { cryptoDetector } from './crypto';
 import { moneyDetector } from './money';
 import { dobDetector } from './dob';
 import { addressDetector } from './address';
+import { domainDetector } from './domain';
+import { ipDetector } from './ip';
+import { createKeywordDetector } from './keyword';
+
+export interface DetectOptions {
+  keywords?: string[];
+}
 
 export const detectors: readonly Detector[] = [
   privatekeyDetector,
@@ -28,11 +35,20 @@ export const detectors: readonly Detector[] = [
   moneyDetector,
   dobDetector,
   addressDetector,
+  domainDetector,
+  ipDetector,
 ];
 
-export function detectAll(input: string, enabled: Partial<Record<Category, boolean>>): Match[] {
+export function detectAll(
+  input: string,
+  enabled: Partial<Record<Category, boolean>>,
+  options?: DetectOptions,
+): Match[] {
+  const active = enabled.keyword
+    ? [...detectors, createKeywordDetector(options?.keywords ?? [])].filter((d) => d !== null)
+    : detectors;
   const collected: { match: Match; detectorIndex: number }[] = [];
-  detectors.forEach((detector, detectorIndex) => {
+  active.forEach((detector, detectorIndex) => {
     if (!detector.categories.some((category) => enabled[category])) return;
     for (const match of detector.detect(input)) {
       if (!enabled[match.category]) continue;
@@ -46,9 +62,23 @@ export function detectAll(input: string, enabled: Partial<Record<Category, boole
     return a.match.start - b.match.start;
   });
   const kept: Match[] = [];
+  let maxEnd = 0;
   for (const { match } of collected) {
-    const overlaps = kept.some((k) => match.start < k.end && k.start < match.end);
-    if (!overlaps) kept.push(match);
+    if (match.end > maxEnd) maxEnd = match.end;
+  }
+  const covered = maxEnd > 0 ? new Uint8Array(maxEnd) : null;
+  for (const { match } of collected) {
+    if (!covered || match.start >= match.end) continue;
+    let overlaps = false;
+    for (let i = match.start; i < match.end; i += 1) {
+      if (covered[i]) {
+        overlaps = true;
+        break;
+      }
+    }
+    if (overlaps) continue;
+    covered.fill(1, match.start, match.end);
+    kept.push(match);
   }
   kept.sort((a, b) => a.start - b.start || a.end - b.end);
   return kept;

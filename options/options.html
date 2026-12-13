@@ -58,6 +58,15 @@
         <div id="categories" class="categories"></div>
       </section>
 
+      <section aria-labelledby="keywords-heading" class="card">
+        <h2 id="keywords-heading">Keywords</h2>
+        <p class="hint">One word or phrase per line. Matching is case-insensitive and matches whole words only, so "acme" does not match "acmecorp". Enable the Keywords category above for these to be blurred.</p>
+        <label for="keywords">Words and phrases to blur</label>
+        <textarea id="keywords" rows="5" spellcheck="false" autocomplete="off" placeholder="project codename&#10;internal hostname&#10;client name"></textarea>
+        <button id="save-keywords" type="button">Save keywords</button>
+        <p id="keywords-count" class="muted">No keywords</p>
+      </section>
+
       <section aria-labelledby="profiles-heading" class="card">
         <h2 id="profiles-heading">Profiles</h2>
         <div id="profile-list" class="profile-list"></div>

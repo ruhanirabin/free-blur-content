@@ -142,6 +142,7 @@ test('removing an element blur restores the original markup', async () => {
 
 test('blur:clear keeps site auto-detect on', async () => {
   const s = active();
+  await s.enableAutoDetect();
   const page = await s.open('auto-detect.html');
   await expect(page.locator('span[data-fbc="auto"]')).toHaveCount(4);
   expectOk(await s.sendToTab(page, { type: 'blur:clear' }));

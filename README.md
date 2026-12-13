@@ -26,7 +26,7 @@ No step leaves your computer. The matching runs in your browser's memory.
 
 ### Automatic detection
 
-The extension has 13 detectors. Each detector knows one kind of private text. Most are on by default. A few are off by default, because they match too much normal text.
+The extension has 16 detectors. Each detector knows one kind of private text. Most are on by default. A few are off by default, because they match too much normal text. Auto-detect itself is off by default, so nothing is blurred automatically until you turn it on in the options page or per site in the popup.
 
 | What it finds | Example shape | How it is checked |
 | --- | --- | --- |
@@ -41,6 +41,40 @@ The extension has 13 detectors. Each detector knows one kind of private text. Mo
 | Database connection strings | `postgres://user:password@host` | Must include a password. |
 | Crypto addresses | Bitcoin and Ethereum addresses | Bitcoin addresses must pass their checksum. Ethereum addresses are `0x` followed by 40 hex characters. |
 | Money, dates of birth, and postal addresses | `$1,250.00`, `DOB: 1990-04-12`, `123 Main Street` | Off by default. These checks are rough and match a lot of normal text. |
+| Domain names | `example.com`, `mail.example.co.uk` | Off by default. Matches domain names, including the domain part of an email when the Email category is off. If both are on, the email match wins and the domain inside it is covered by the email blur. |
+| IP addresses | `192.168.0.1`, `2606:4700:3032::ac43:ba03` | Off by default. IPv4 addresses with valid octets (0-255, no leading zeros), and IPv6 addresses in full or `::` form. MAC addresses and clock times are skipped. |
+| Keywords | Words and phrases you add in the options page | Off by default. Case-insensitive whole-word match against your list. |
+
+### What auto blur can catch
+
+These are the shapes the detectors were written to catch. Matches are highlighted; everything around them stays visible. A match that only partly looks right is skipped, so `4.111E+15` is not a card number and `192.168.0.1.5` is not an IP address.
+
+```text
+Email        Reach alex.ruiz@example.org before 5pm.
+Card         4111 1111 1111 1111, 5555 5555 5555 4444, or 3782 822463 10005.
+IBAN         GB82 WEST 1234 5698 7654 32 and DE89 3704 0044 0532 0130 00.
+SSN          123-45-6789, but not 000-12-3456 or 666-12-3456.
+Phone        +1 415 555 0100, (555) 123-4567, or 555-123-4567.
+API keys     AKIAIOSFODNN7EXAMPLE, ghp_16C7e42F292c6912E7710c838347Ae178B4a,
+             sk_live_51H8YxK2eZvKYlo2C, AIzaSyD-9tSrke72PouQMnMX-a7eZSW0jkFMBWY,
+             xoxb-123456789012-1234567890123-AbCdEfGhIjKlMnOpQrStUvWx.
+JWT          eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U
+Private key  -----BEGIN RSA PRIVATE KEY----- ... -----END RSA PRIVATE KEY-----
+DB           postgres://admin:s3cret@db.internal:5432/app
+Crypto       bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq and
+             0x71C7656EC7ab88b098defB751B7401B5f6d8976F
+Money        Invoice total: $1,250.00 (off by default).
+DOB          DOB: 1990-04-12 (off by default).
+Address      123 Main Street, Springfield (off by default).
+Domain       That endpoint is log-upload-os.hoyoverse.com
+             and the docs live at mail.example.co.uk (off by default).
+IP           Gateway 192.168.100.200, DNS 2606:4700:3032::ac43:ba03,
+             link-local fe80::1 (off by default).
+Keywords     Any words or phrases you add in the options page, such as
+             "project falcon" or "internal hostname" (off by default).
+```
+
+Password boxes are always blurred, even when every category is off.
 
 Every detector follows two rules.
 
@@ -141,6 +175,7 @@ The `dist/` folder is created by the build. It is not stored in Git. After each 
 
 Click the toolbar icon to open the popup. It has these parts:
 
+- The header shows the installed version and an **Options** button that opens the options page.
 - **Open toolbar.** Opens the floating toolbar on the current page.
 - **Site access.** Grants permission for auto-detect and share detection on all sites. This is optional. See [Permissions](#permissions).
 - **This site.** Turns auto-detect and share detection on or off for the current site, and excludes the site entirely.
@@ -150,9 +185,10 @@ Click the toolbar icon to open the popup. It has these parts:
 
 ### Options
 
-Open the options page from the extension's entry on `chrome://extensions`. It has:
+Open the options page from the **Options** button in the popup, or from the extension's entry on `chrome://extensions`. It has:
 
-- Global defaults, the category switches, and the **Show the toolbar automatically** switch.
+- Global defaults, the category switches (including Domain names, IP addresses, and Keywords), and the **Show the toolbar automatically** switch. Auto-detect is off by default; turn it on here or per site.
+- A keywords list, one word or phrase per line. Enable the Keywords category to blur them. Matching is case-insensitive and whole-word.
 - The excluded sites list, one host per line.
 - The installed version, shown in the footer.
 - The profile list, with rename, export, delete, and import.

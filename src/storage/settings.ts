@@ -3,6 +3,7 @@ import { CATEGORIES } from '../shared/types';
 import type { Category, CategoryToggles, Settings } from '../shared/types';
 import { DEFAULT_SETTINGS, STORAGE_KEYS } from '../shared/constants';
 import { normalizeHost, normalizeHosts } from '../shared/exclusions';
+import { MAX_KEYWORD_LENGTH, MAX_KEYWORDS, normalizeKeywords } from '../shared/keywords';
 import { get, set } from './chromeStorage';
 import { withLock } from './lock';
 import { assertWritableSchema } from './schema';
@@ -16,6 +17,7 @@ const PATCHABLE_KEYS = [
   'shareDetection',
   'showToolbar',
   'excludedHosts',
+  'keywords',
 ] as const;
 const STYLES = ['blur', 'redact', 'transparent'] as const;
 const SETTINGS_LOCK = 'settings';
@@ -58,6 +60,7 @@ export async function getSettings(): Promise<Settings> {
     shareDetection: typeof raw.shareDetection === 'boolean' ? raw.shareDetection : DEFAULT_SETTINGS.shareDetection,
     showToolbar: typeof raw.showToolbar === 'boolean' ? raw.showToolbar : DEFAULT_SETTINGS.showToolbar,
     excludedHosts: normalizeHosts(raw.excludedHosts),
+    keywords: normalizeKeywords(raw.keywords),
   };
 }
 
@@ -95,6 +98,17 @@ export async function setSettings(patch: Partial<Settings>): Promise<Settings> {
         }
       }
       next.excludedHosts = normalizeHosts(patch.excludedHosts);
+    }
+    if (patch.keywords !== undefined) {
+      if (!Array.isArray(patch.keywords)) throw new Error('keywords must be an array of strings.');
+      if (patch.keywords.length > MAX_KEYWORDS) throw new Error(`keywords must have at most ${MAX_KEYWORDS} entries.`);
+      for (const entry of patch.keywords) {
+        if (typeof entry !== 'string') throw new Error('keywords must be strings.');
+        if (entry.trim().length > MAX_KEYWORD_LENGTH) {
+          throw new Error(`each keyword must be at most ${MAX_KEYWORD_LENGTH} characters.`);
+        }
+      }
+      next.keywords = normalizeKeywords(patch.keywords);
     }
     if (patch.style !== undefined) {
       if (typeof patch.style !== 'string' || !(STYLES as readonly string[]).includes(patch.style)) {

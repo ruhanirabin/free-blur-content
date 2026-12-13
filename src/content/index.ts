@@ -426,7 +426,11 @@ function boot(): void {
       const siteAutoChanged = siteAutoDetect(change?.oldValue) !== siteAutoDetect(change?.newValue);
       if (settingsChanged) {
         void recheckExclusion().then((nowExcluded) => {
-          if (!nowExcluded) refreshEffectiveAutoDetect();
+          if (nowExcluded) return;
+          refreshEffectiveAutoDetect();
+          if (effectiveAutoDetect) {
+            engine.scan().then(refreshCount, reportScanFailure);
+          }
         });
       } else if (siteAutoChanged && !excluded) {
         refreshEffectiveAutoDetect();

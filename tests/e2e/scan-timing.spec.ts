@@ -22,6 +22,7 @@ test.afterAll(async () => {
 
 test.beforeEach(async () => {
   await session?.resetState();
+  await session?.enableAutoDetect();
 });
 
 function median(values: number[]): number {

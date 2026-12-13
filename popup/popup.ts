@@ -12,6 +12,8 @@ import { formatError } from '../src/ui/format';
 const PERMISSION_ORIGINS = ['http://*/*', 'https://*/*'];
 
 const originEl = byId<HTMLParagraphElement>('origin');
+const versionEl = byId<HTMLParagraphElement>('version');
+const openOptionsButton = byId<HTMLButtonElement>('open-options');
 const pageWarning = byId<HTMLParagraphElement>('page-warning');
 const permissionStatus = byId<HTMLParagraphElement>('permission-status');
 const permissionButton = byId<HTMLButtonElement>('permission-button');
@@ -179,6 +181,7 @@ async function refreshProfiles(): Promise<void> {
 }
 
 async function init(): Promise<void> {
+  versionEl.textContent = `v${chrome.runtime.getManifest().version}`;
   origin = await getActiveTabOrigin();
   if (!origin) {
     originEl.textContent = 'No site';
@@ -233,6 +236,10 @@ siteExcluded.addEventListener('change', () => {
     settings = result.data;
     applyInteractivity();
   });
+});
+
+openOptionsButton.addEventListener('click', () => {
+  chrome.runtime.openOptionsPage();
 });
 
 openToolbarButton.addEventListener('click', () => {

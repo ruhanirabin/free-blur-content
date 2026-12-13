@@ -51,8 +51,8 @@ describe('detectAll', () => {
     expect(m).toHaveLength(0);
   });
   it('exposes a stable detector ordering', () => {
-    expect(detectors.length).toBe(13);
-    expect(new Set(detectors.map((d) => d.id)).size).toBe(13);
+    expect(detectors.length).toBe(15);
+    expect(new Set(detectors.map((d) => d.id)).size).toBe(15);
   });
   it('detects false-positive bait without matches', () => {
     expect(detectAll('Order #1234567890123', ALL_ON)).toHaveLength(0);

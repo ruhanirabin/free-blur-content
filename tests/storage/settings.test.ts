@@ -36,7 +36,7 @@ describe('getSettings', () => {
     const settings = await getSettings();
     expect(settings.strength).toBe(10);
     expect(settings.style).toBe('blur');
-    expect(settings.autoDetect).toBe(true);
+    expect(settings.autoDetect).toBe(false);
   });
 
   it('normalizes stored excluded hosts and ignores invalid entries', async () => {
@@ -89,6 +89,20 @@ describe('setSettings', () => {
     const settings = await getSettings();
     expect(settings.style).toBe('redact');
     expect(settings.strength).toBe(9);
+  });
+
+  it('saves normalized keywords and merges a missing keywords field as empty', async () => {
+    const next = await setSettings({ keywords: [' Acme ', 'acme', 'Project  Falcon'] });
+    expect(next.keywords).toEqual(['Acme', 'Project Falcon']);
+    mock.store.set('settings', { schemaVersion: 1, strength: 4 });
+    const loaded = await getSettings();
+    expect(loaded.keywords).toEqual([]);
+  });
+
+  it('rejects invalid keywords patches', async () => {
+    await expect(setSettings({ keywords: 'acme' as never })).rejects.toThrow(/array/);
+    await expect(setSettings({ keywords: [1] as never })).rejects.toThrow(/strings/);
+    await expect(setSettings({ keywords: ['x'.repeat(101)] })).rejects.toThrow(/at most 100/);
   });
 
   it('saves showToolbar and normalized excluded hosts', async () => {

@@ -155,6 +155,13 @@ export class ExtensionSession {
     );
   }
 
+  async enableAutoDetect(): Promise<void> {
+    const worker = await this.worker();
+    await worker.evaluate(() =>
+      chrome.storage.local.set({ settings: { schemaVersion: 1, autoDetect: true } }),
+    );
+  }
+
   async resetState(): Promise<void> {
     for (const page of this.opened.splice(0)) {
       await page.close().catch(() => undefined);
