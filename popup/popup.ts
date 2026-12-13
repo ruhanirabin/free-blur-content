@@ -200,13 +200,16 @@ async function init(): Promise<void> {
 }
 
 permissionButton.addEventListener('click', () => {
-  run(async () => {
-    const granted = await chrome.permissions.contains({ origins: PERMISSION_ORIGINS });
-    if (granted) {
+  if (permissionGranted) {
+    run(async () => {
       await chrome.permissions.remove({ origins: PERMISSION_ORIGINS });
-    } else {
-      await chrome.permissions.request({ origins: PERMISSION_ORIGINS });
-    }
+      await refreshPermission();
+    });
+    return;
+  }
+  const requested = chrome.permissions.request({ origins: PERMISSION_ORIGINS });
+  run(async () => {
+    await requested;
     await refreshPermission();
   });
 });
