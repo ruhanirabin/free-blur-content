@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Free Blur Content",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "Free, open-source tool that blurs sensitive text, such as emails, card numbers and API keys, on screen.",
   "minimum_chrome_version": "110",
   "background": {

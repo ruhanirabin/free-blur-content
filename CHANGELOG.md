@@ -6,9 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ## [Unreleased]
 
-### Changed
+## [0.8.1] - 2026-12-13
 
-- The donation link in the popup and options page now opens a Stripe payment page. It replaces the placeholder address.
+### Fixed
+
+- The donation link in the popup and options page now opens a Stripe payment page. It replaces the placeholder address, and a missing quote in the constant that broke the build is fixed.
 
 ## [0.8.0] - 2026-12-13
 
@@ -97,7 +99,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 - An options page with global defaults, category switches, profile management, and an optional donation link.
 - Continuous integration for lint, typecheck, unit tests, build, the network audit, and the end-to-end tests.
 
-[Unreleased]: https://github.com/ruhanirabin/free-blur-content/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/ruhanirabin/free-blur-content/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/ruhanirabin/free-blur-content/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/ruhanirabin/free-blur-content/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/ruhanirabin/free-blur-content/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/ruhanirabin/free-blur-content/compare/v0.5.0...v0.6.0
