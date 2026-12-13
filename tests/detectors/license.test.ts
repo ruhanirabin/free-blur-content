@@ -4,9 +4,9 @@ import { licenseDetector } from '../../src/detectors/license';
 
 describe('licenseDetector', () => {
   it('matches a grouped license number without a label', () => {
-    const matches = licenseDetector.detect('Licence NB-4471-0923');
+    const matches = licenseDetector.detect('Licence QX-7319-4402');
     expect(matches).toHaveLength(1);
-    expect(matches[0]?.text).toBe('NB-4471-0923');
+    expect(matches[0]?.text).toBe('QX-7319-4402');
   });
   it('matches a value after a license label', () => {
     const matches = licenseDetector.detect("Driver's License No: D12345678");
@@ -32,7 +32,7 @@ describe('licenseDetector', () => {
     expect(licenseDetector.detect('License plate: ABC')).toHaveLength(0);
   });
   it('keeps a consistent slice', () => {
-    const input = 'The card shows Licence NB-4471-0923 for Nadia.';
+    const input = 'The card shows Licence QX-7319-4402 for Jordan.';
     for (const match of licenseDetector.detect(input)) {
       expect(match.text).toBe(input.slice(match.start, match.end));
     }

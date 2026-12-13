@@ -58,8 +58,8 @@ test('auto-detect wraps dashed sample SSNs and licence numbers', async () => {
 
   const spans = await autoSpans(page);
   expect(spans).toEqual([
-    { category: 'ssn', text: '900-45-6738', filter: BLURRED_STYLE, kind: 'auto' },
-    { category: 'license', text: 'NB-4471-0923', filter: BLURRED_STYLE, kind: 'auto' },
+    { category: 'ssn', text: '999-54-3210', filter: BLURRED_STYLE, kind: 'auto' },
+    { category: 'license', text: 'QX-7319-4402', filter: BLURRED_STYLE, kind: 'auto' },
   ]);
 });
 
@@ -74,7 +74,7 @@ test('auto-detect wraps a labeled address when the address category is on', asyn
 
   const spans = await autoSpans(page);
   expect(spans).toEqual([
-    { category: 'address', text: '3-1 Umeda, Kita-ku, Osaka', filter: BLURRED_STYLE, kind: 'auto' },
+    { category: 'address', text: '5-2-1 Ginza, Chuo-ku, Tokyo', filter: BLURRED_STYLE, kind: 'auto' },
   ]);
   await expect(page.locator('#plain span')).toHaveCount(0);
 });
@@ -90,7 +90,7 @@ test('auto-detect wraps a day-first birth date in its own cell when the DOB cate
 
   const spans = await autoSpans(page);
   expect(spans).toEqual([
-    { category: 'dob', text: '14 June 1988', filter: BLURRED_STYLE, kind: 'auto' },
+    { category: 'dob', text: '3 March 1991', filter: BLURRED_STYLE, kind: 'auto' },
   ]);
   await expect(page.locator('#plain span')).toHaveCount(0);
 });
@@ -101,8 +101,8 @@ test('auto-detect blurs a whole text field or text area whose value has a match'
   await expect(page.locator('#email')).toHaveAttribute('data-fbc-auto-control', '1');
   await expect(page.locator('#msg')).toHaveAttribute('data-fbc-auto-control', '1');
   await expect(page.locator('#plain')).not.toHaveAttribute('data-fbc-auto-control', '1');
-  expect(await page.inputValue('#email')).toBe('nadia.brennan@example.com');
-  expect(await page.inputValue('#msg')).toBe('Hi Nadia, call us on (415) 555-0132 with any questions.');
+  expect(await page.inputValue('#email')).toBe('mira.chen@example.com');
+  expect(await page.inputValue('#msg')).toBe('Hi Mira, call us on (212) 555-0175 with any questions.');
   expect(await page.locator('#email').evaluate((el) => getComputedStyle(el).filter)).not.toBe('none');
   expect(await page.locator('#plain').evaluate((el) => getComputedStyle(el).filter)).toBe('none');
 });

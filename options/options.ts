@@ -16,7 +16,7 @@ const CATEGORY_META: Record<Category, { label: string; description: string; heur
   card: { label: 'Payment cards', description: 'Card numbers that pass the Luhn check.', heuristic: false },
   iban: { label: 'IBANs', description: 'International bank account numbers with mod-97 validation.', heuristic: false },
   ssn: { label: 'US SSNs', description: 'Social Security numbers in dashed form.', heuristic: false },
-  license: { label: 'License numbers', description: "Driver's license numbers, such as NB-4471-0923, and numbers after a license label.", heuristic: false },
+  license: { label: 'License numbers', description: "Driver's license numbers, such as QX-7319-4402, and numbers after a license label.", heuristic: false },
   phone: { label: 'Phone numbers', description: 'Phone numbers with a minimum digit count.', heuristic: false },
   apikey: { label: 'API keys', description: 'Known key prefixes from AWS, GitHub, Stripe, Google, and Slack.', heuristic: false },
   jwt: { label: 'JSON Web Tokens', description: 'Three base64url segments with an alg header.', heuristic: false },

@@ -7,12 +7,12 @@ describe('ssnDetector', () => {
     expect(ssnDetector.detect('ssn 123-45-6789')).toHaveLength(1);
   });
   it('matches dashed test and sample numbers', () => {
-    expect(ssnDetector.detect('900-45-6738')).toHaveLength(1);
+    expect(ssnDetector.detect('999-54-3210')).toHaveLength(1);
     expect(ssnDetector.detect('000-12-3456')).toHaveLength(1);
     expect(ssnDetector.detect('666-12-3456')).toHaveLength(1);
   });
   it('matches repeated SSNs in one string', () => {
-    expect(ssnDetector.detect('900-45-6738 and 123-45-6789')).toHaveLength(2);
+    expect(ssnDetector.detect('999-54-3210 and 123-45-6789')).toHaveLength(2);
   });
   it('rejects non-dashed form', () => {
     expect(ssnDetector.detect('123456789')).toHaveLength(0);

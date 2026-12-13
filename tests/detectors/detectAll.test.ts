@@ -55,10 +55,10 @@ describe('detectAll', () => {
     expect(new Set(detectors.map((d) => d.id)).size).toBe(16);
   });
   it('detects an SSN-shaped sample and a licence number', () => {
-    const m = detectAll('SSN 900-45-6738, licence NB-4471-0923', ALL_ON);
+    const m = detectAll('SSN 999-54-3210, licence QX-7319-4402', ALL_ON);
     expect(m.map((x) => [x.category, x.text])).toEqual([
-      ['ssn', '900-45-6738'],
-      ['license', 'NB-4471-0923'],
+      ['ssn', '999-54-3210'],
+      ['license', 'QX-7319-4402'],
     ]);
   });
   it('detects false-positive bait without matches', () => {

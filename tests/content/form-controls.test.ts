@@ -19,8 +19,8 @@ describe('auto-detected form controls', () => {
   it('blurs a field whole when its value has a match, without changing the value', async () => {
     settingsState().autoDetect = true;
     document.body.innerHTML = [
-      '<input id="email" type="email" value="nadia.brennan@example.com">',
-      '<textarea id="msg">Call us on (415) 555-0132.</textarea>',
+      '<input id="email" type="email" value="mira.chen@example.com">',
+      '<textarea id="msg">Call us on (212) 555-0175.</textarea>',
       '<input id="plain" type="text" value="hello world">',
     ].join('');
     const engine = createBlurEngine({ detect });
@@ -29,8 +29,8 @@ describe('auto-detected form controls', () => {
     const email = document.getElementById('email') as HTMLInputElement;
     const msg = document.getElementById('msg') as HTMLTextAreaElement;
     const plain = document.getElementById('plain') as HTMLInputElement;
-    expect(email.value).toBe('nadia.brennan@example.com');
-    expect(msg.value).toBe('Call us on (415) 555-0132.');
+    expect(email.value).toBe('mira.chen@example.com');
+    expect(msg.value).toBe('Call us on (212) 555-0175.');
     expect(email.style.filter).toContain('blur');
     expect(msg.style.filter).toContain('blur');
     expect(email.hasAttribute('data-fbc-auto-control')).toBe(true);
@@ -41,7 +41,7 @@ describe('auto-detected form controls', () => {
 
   it('removes the blur when the value no longer matches', async () => {
     settingsState().autoDetect = true;
-    document.body.innerHTML = '<textarea id="msg">Call us on (415) 555-0132.</textarea>';
+    document.body.innerHTML = '<textarea id="msg">Call us on (212) 555-0175.</textarea>';
     const engine = createBlurEngine({ detect });
     await engine.start();
 
@@ -68,7 +68,7 @@ describe('auto-detected form controls', () => {
   });
 
   it('leaves controls alone while auto-detect is off', async () => {
-    document.body.innerHTML = '<input id="email" type="email" value="nadia.brennan@example.com">';
+    document.body.innerHTML = '<input id="email" type="email" value="mira.chen@example.com">';
     const engine = createBlurEngine({ detect });
     await engine.start();
     const email = document.getElementById('email') as HTMLInputElement;
