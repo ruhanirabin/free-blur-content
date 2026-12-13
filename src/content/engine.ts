@@ -35,7 +35,7 @@ type DetectFn = (
 const bundledDetect = (detectorModule as unknown as { detectAll?: DetectFn }).detectAll;
 
 export interface BlurEngine {
-  start(): Promise<void>;
+  start(preloaded?: { settings?: Settings; site?: SiteState }): Promise<void>;
   scan(): Promise<ScanResult>;
   enable(): void;
   disable(): void;
@@ -73,8 +73,7 @@ interface NodeMatch extends Match {
 }
 
 const DEFAULT_SITE_STATE: SiteState = { schemaVersion: 1, blurs: [] };
-const FLUSH_DEBOUNCE_MS = 250;
-const FLUSH_MAX_MS = 1000;
+const MUTATION_BUDGET_MS = 50;
 const MAX_PENDING_NODES = 5000;
 
 export function recordsFingerprint(records: BlurRecord[]): string {
@@ -108,9 +107,8 @@ export function createBlurEngine(options: BlurEngineOptions = {}): BlurEngine {
   let regionHost: HTMLElement | null = null;
   let pickCleanup: (() => void) | null = null;
   let applying = false;
-  let debounceTimer: ReturnType<typeof setTimeout> | null = null;
-  let maxWaitTimer: ReturnType<typeof setTimeout> | null = null;
   let pendingNodes: Node[] = [];
+  let drainScheduled = false;
   let scanTail: Promise<void> = Promise.resolve();
   let queuedScan: Promise<ScanResult> | null = null;
   let lifecycleVersion = 0;
@@ -632,6 +630,7 @@ export function createBlurEngine(options: BlurEngineOptions = {}): BlurEngine {
       applying = false;
       discardObserverRecords();
       notifyRenderedChange();
+      scheduleDrain();
     }
     return { applied, skipped };
   }
@@ -653,10 +652,13 @@ export function createBlurEngine(options: BlurEngineOptions = {}): BlurEngine {
     return run;
   }
 
-  function scheduleFlush(): void {
-    if (debounceTimer) clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(flushPending, FLUSH_DEBOUNCE_MS);
-    if (!maxWaitTimer) maxWaitTimer = setTimeout(flushPending, FLUSH_MAX_MS);
+  function scheduleDrain(): void {
+    if (drainScheduled) return;
+    drainScheduled = true;
+    setTimeout(() => {
+      drainScheduled = false;
+      flushPending();
+    }, 0);
   }
 
   function queuePending(nodes: Node[]): void {
@@ -665,21 +667,31 @@ export function createBlurEngine(options: BlurEngineOptions = {}): BlurEngine {
       if (!node.isConnected) continue;
       pendingNodes.push(node);
     }
-    if (pendingNodes.length > 0) scheduleFlush();
+    if (pendingNodes.length > 0) scheduleDrain();
   }
 
   function flushPending(): void {
-    if (debounceTimer) {
-      clearTimeout(debounceTimer);
-      debounceTimer = null;
-    }
-    if (maxWaitTimer) {
-      clearTimeout(maxWaitTimer);
-      maxWaitTimer = null;
-    }
     const nodes = pendingNodes.filter((node) => node.isConnected);
     pendingNodes = [];
-    if (nodes.length > 0) processAddedNodes(nodes);
+    if (nodes.length > 0) processWithBudget(nodes);
+  }
+
+  function processWithBudget(nodes: Node[]): void {
+    const deadline = performance.now() + MUTATION_BUDGET_MS;
+    let start = 0;
+    while (start < nodes.length) {
+      let end = start;
+      while (end < nodes.length && (end === start || performance.now() < deadline)) {
+        end += 1;
+      }
+      processAddedNodes(nodes.slice(start, end));
+      start = end;
+      if (start < nodes.length) {
+        const rest = nodes.slice(start);
+        setTimeout(() => processWithBudget(rest), 0);
+        return;
+      }
+    }
   }
 
   function handleMutations(mutations: MutationRecord[]): void {
@@ -689,7 +701,12 @@ export function createBlurEngine(options: BlurEngineOptions = {}): BlurEngine {
         if (node.nodeType === 1 || node.nodeType === 3) added.push(node);
       });
     }
-    if (added.length > 0) queuePending(added);
+    if (added.length === 0) return;
+    if (applying) {
+      queuePending(added);
+      return;
+    }
+    processWithBudget(added);
   }
 
   function processAddedNodes(nodes: Node[]): void {
@@ -721,6 +738,7 @@ export function createBlurEngine(options: BlurEngineOptions = {}): BlurEngine {
       applying = false;
       discardObserverRecords();
       notifyRenderedChange();
+      scheduleDrain();
     }
   }
 
@@ -730,10 +748,10 @@ export function createBlurEngine(options: BlurEngineOptions = {}): BlurEngine {
     observer.observe(document.documentElement ?? document, { childList: true, subtree: true });
   }
 
-  async function start(): Promise<void> {
+  async function start(preloaded?: { settings?: Settings; site?: SiteState }): Promise<void> {
     const version = ++lifecycleVersion;
-    const loadedSettings = await getSettings();
-    const site = await readSiteState();
+    const loadedSettings = preloaded?.settings ?? (await getSettings());
+    const site = preloaded?.site ?? (await readSiteState());
     if (version !== lifecycleVersion) return;
     settings = loadedSettings;
     if (!isOpaqueOrigin()) records = site.blurs;
@@ -783,10 +801,6 @@ export function createBlurEngine(options: BlurEngineOptions = {}): BlurEngine {
     lifecycleVersion += 1;
     observer?.disconnect();
     observer = null;
-    if (debounceTimer) clearTimeout(debounceTimer);
-    if (maxWaitTimer) clearTimeout(maxWaitTimer);
-    debounceTimer = null;
-    maxWaitTimer = null;
     pendingNodes = [];
     if (resizeAttached) {
       window.removeEventListener('resize', handleResize);

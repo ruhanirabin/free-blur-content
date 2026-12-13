@@ -157,6 +157,7 @@ The SilverBullet space is synchronized storage, not a Git checkout of this repos
 - Text blurs store the literal text the user selected, so the extension can find it again. This is documented in PRIVACY.md. Changing it is a product decision.
 - Element blurs store a 32-bit FNV-1a hash of the element text, not the text.
 - Share detection only sees in-page `getDisplayMedia` calls.
+- The content script cloaks the page with `opacity: 0` at `document_start` and lifts the cloak after the initial scan and blur pass, or immediately for excluded or disabled sites, or after a 3-second fail-safe. A brief blank flash on load is accepted by design.
 - Frames that are not the top frame cannot clear saved blurs. They clear their own on-screen blurs only.
 - The floating toolbar is hidden by default and its open state is never persisted. X cancels an active pick, leaves edit mode, and hides the bar without removing blurs.
 - Excluded hosts match exactly, so `example.com` and `www.example.com` are separate entries. Excluding an already-running page suspends its effects without deleting saved blurs; a page loaded excluded needs reload after unexcluding.

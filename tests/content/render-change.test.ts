@@ -12,7 +12,7 @@ beforeEach(() => {
 });
 
 describe('render change notifications', () => {
-  it('notifies after initial scan and debounced page mutations', async () => {
+  it('notifies after initial scan and page mutations', async () => {
     document.body.innerHTML = '<p>secret one</p>';
     const onRenderedChange = vi.fn();
     const detect = (text: string): Match[] => {
@@ -27,7 +27,7 @@ describe('render change notifications', () => {
     const added = document.createElement('p');
     added.textContent = 'secret two';
     document.body.appendChild(added);
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    await new Promise((resolve) => setTimeout(resolve, 25));
 
     expect(onRenderedChange).toHaveBeenCalled();
     expect(document.querySelectorAll('[data-fbc="auto"]')).toHaveLength(2);

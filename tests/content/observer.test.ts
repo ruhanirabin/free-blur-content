@@ -44,10 +44,15 @@ afterEach(() => {
   vi.clearAllTimers();
 });
 
+async function flushMutations(): Promise<void> {
+  await vi.advanceTimersByTimeAsync(0);
+  await vi.advanceTimersByTimeAsync(0);
+}
+
 describe('mutation observer batches', () => {
-  it('processes added nodes after the debounce interval', async () => {
+  it('processes added nodes without a debounce delay', async () => {
     const paragraph = appendParagraph('a secret appears');
-    await vi.advanceTimersByTimeAsync(300);
+    await flushMutations();
 
     expect(detect).toHaveBeenCalled();
     expect(paragraph.querySelectorAll('[data-fbc="auto"]').length).toBe(1);
@@ -55,7 +60,7 @@ describe('mutation observer batches', () => {
 
   it('does not re-scan because of its own wrapping mutations', async () => {
     appendParagraph('a secret appears');
-    await vi.advanceTimersByTimeAsync(300);
+    await flushMutations();
     expect(autoSpans()).toBe(1);
     const callsAfterWrap = detect.mock.calls.length;
 
@@ -67,17 +72,17 @@ describe('mutation observer batches', () => {
   it('drops queued nodes that are no longer connected', async () => {
     const paragraph = appendParagraph('secret removed');
     paragraph.remove();
-    await vi.advanceTimersByTimeAsync(300);
+    await flushMutations();
 
     expect(detect).not.toHaveBeenCalled();
     expect(autoSpans()).toBe(0);
   });
 
-  it('forces a flush after 1000ms even when mutations keep arriving', async () => {
-    for (let index = 0; index < 5; index += 1) {
-      appendParagraph(`secret ${index}`);
-      await vi.advanceTimersByTimeAsync(200);
+  it('processes a large batch of added nodes completely', async () => {
+    for (let index = 0; index < 20; index += 1) {
+      appendParagraph(`secret number ${index}`);
     }
-    expect(autoSpans()).toBe(5);
+    await vi.runAllTimersAsync();
+    expect(autoSpans()).toBe(20);
   });
 });

@@ -5,6 +5,7 @@ import { createEditLayer, type EditLayerHandle } from './edit';
 import { createToolbar, type ToolbarHandle } from './toolbar';
 import { countRenderedBlurs, RENDERED_BLUR_SELECTOR } from './dom';
 import { sanitizeSiteState } from './validate';
+import { cloakDocument, uncloakDocument } from './cloak';
 import { siteKey } from '../shared/constants';
 import { sendMessage, type Message } from '../shared/messages';
 import type { ApiResult, ScanResult, Settings, SiteState } from '../shared/types';
@@ -46,9 +47,13 @@ function installGuard(): void {
   guardScope.__fbcAlive = () => currentRuntimeId() !== undefined;
 }
 
+cloakDocument();
+
 if (!guardScope.__fbcContent || !previousContentAlive()) {
   installGuard();
   boot();
+} else {
+  uncloakDocument();
 }
 
 function siteAutoDetect(value: unknown): boolean | undefined {
@@ -83,6 +88,8 @@ function boot(): void {
   let heartbeatTimer: number | undefined;
   let countObserver: MutationObserver | null = null;
   let editLayer: EditLayerHandle | null = null;
+  let preloadedSettings: Settings | undefined;
+  let preloadedSite: SiteState | undefined;
 
   const reportScanFailure = (): void => {
     console.error('Free Blur Content: scan failed');
@@ -90,7 +97,11 @@ function boot(): void {
 
   const readSiteState = async (): Promise<SiteState> => {
     if (opaqueOrigin()) return { schemaVersion: 1, blurs: [] };
-    return sanitizeSiteState(await getSiteState(location.origin));
+    try {
+      return sanitizeSiteState(await getSiteState(location.origin));
+    } catch {
+      return { schemaVersion: 1, blurs: [] };
+    }
   };
 
   const currentCount = (): number => (excluded ? 0 : countRenderedBlurs(document));
@@ -293,9 +304,10 @@ function boot(): void {
     }
   };
 
-  const refreshEffectiveAutoDetect = (preset?: Settings): void => {
+  const refreshEffectiveAutoDetect = (preset?: Settings, presetSite?: SiteState): void => {
     const settingsPromise = preset ? Promise.resolve(preset) : getSettings();
-    Promise.all([settingsPromise, readSiteState()]).then(
+    const sitePromise = presetSite ? Promise.resolve(presetSite) : readSiteState();
+    Promise.all([settingsPromise, sitePromise]).then(
       ([loaded, site]: [Settings, SiteState]) => {
         if (excluded) return;
         settings = loaded;
@@ -316,16 +328,33 @@ function boot(): void {
 
   const startEngine = (): void => {
     engineStartPending = false;
-    if (excluded || engineStarted) return;
+    if (excluded || engineStarted) {
+      preloadedSettings = undefined;
+      preloadedSite = undefined;
+      uncloakDocument();
+      return;
+    }
     engineStarted = true;
-    engine.start().catch(() => {
-      engineStarted = false;
-      console.error('Free Blur Content: failed to start');
-    });
+    const preloaded = { settings: preloadedSettings, site: preloadedSite };
+    preloadedSettings = undefined;
+    preloadedSite = undefined;
+    engine.start(preloaded).then(
+      () => uncloakDocument(),
+      () => {
+        engineStarted = false;
+        console.error('Free Blur Content: failed to start');
+        uncloakDocument();
+      },
+    );
   };
 
-  const startRuntime = (loaded?: Settings): void => {
-    if (excluded) return;
+  const startRuntime = (loaded?: Settings, site?: SiteState): void => {
+    if (excluded) {
+      uncloakDocument();
+      return;
+    }
+    preloadedSettings = loaded;
+    preloadedSite = site;
     startHeartbeat();
     if (loaded) settings = loaded;
     observeCountChanges();
@@ -333,7 +362,7 @@ function boot(): void {
       initShareBridge(engine);
       shareBridgeStarted = true;
     }
-    refreshEffectiveAutoDetect(loaded);
+    refreshEffectiveAutoDetect(loaded, site);
     if (!engineStarted && !engineStartPending) {
       if (document.readyState === 'loading') {
         engineStartPending = true;
@@ -357,6 +386,7 @@ function boot(): void {
     if (nextExcluded === excluded) return excluded;
     excluded = nextExcluded;
     if (excluded) {
+      uncloakDocument();
       hideToolbar();
       stopHeartbeat();
       if (shareBridgeStarted) {
@@ -375,21 +405,17 @@ function boot(): void {
   };
 
   const initialize = async (): Promise<void> => {
-    let loaded: Settings | undefined;
-    try {
-      loaded = await getSettings();
-    } catch {
-      loaded = undefined;
-    }
+    const [loaded, site] = await Promise.all([getSettings().catch(() => undefined), readSiteState()]);
     if (loaded) settings = loaded;
     if (loaded && isHostExcluded(location.hostname, loaded.excludedHosts)) {
       excluded = true;
       engine.suspend();
       refreshCount();
+      uncloakDocument();
       return;
     }
     excluded = false;
-    startRuntime(loaded);
+    startRuntime(loaded, site);
   };
 
   chrome.runtime.onMessage.addListener(
@@ -451,7 +477,10 @@ function boot(): void {
     hideToolbar();
   });
 
-  void initialize();
+  void initialize().catch(() => {
+    uncloakDocument();
+    console.error('Free Blur Content: failed to initialize');
+  });
 }
 
 async function handleMessage(
