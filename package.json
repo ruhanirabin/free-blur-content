@@ -9,7 +9,8 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "node scripts/build.mjs",
+    "build": "node scripts/build.mjs chrome",
+    "build:firefox": "node scripts/build.mjs firefox",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run --passWithNoTests",
@@ -20,7 +21,7 @@
     "release:notes": "node scripts/release-notes.mjs",
     "package": "node scripts/package.mjs",
     "version": "node scripts/sync-version.mjs",
-    "check": "npm run lint && npm run typecheck && npm run test && npm run check:version && npm run build && npm run package && npm run audit:network"
+    "check": "npm run lint && npm run typecheck && npm run test && npm run check:version && npm run build && npm run build:firefox && npm run package && npm run audit:network"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

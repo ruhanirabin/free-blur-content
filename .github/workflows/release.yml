@@ -32,4 +32,4 @@ jobs:
       - name: Write release notes from this version's changelog section
         run: node scripts/release-notes.mjs "${GITHUB_REF_NAME}"
       - name: Publish GitHub Release
-        run: gh release create "${GITHUB_REF_NAME}" "release/free-blur-content-${GITHUB_REF_NAME#v}.zip" --title "Free Blur Content ${GITHUB_REF_NAME}" --notes-file release/notes.md --verify-tag
+        run: gh release create "${GITHUB_REF_NAME}" "release/free-blur-content-${GITHUB_REF_NAME#v}.zip" "release/free-blur-content-firefox-${GITHUB_REF_NAME#v}.zip" --title "Free Blur Content ${GITHUB_REF_NAME}" --notes-file release/notes.md --verify-tag

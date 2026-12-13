@@ -3,10 +3,22 @@ import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'no
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
+import { toFirefoxManifestText } from './lib/firefox.mjs';
 import { chromeVersionProblem, syncManifestVersion } from './lib/version.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const outDir = join(root, 'dist');
+
+const targets = {
+  chrome: { outDirName: 'dist', deriveManifest: (manifestText) => manifestText },
+  firefox: { outDirName: 'dist-firefox', deriveManifest: toFirefoxManifestText },
+};
+
+const targetName = process.argv[2] ?? 'chrome';
+if (!Object.hasOwn(targets, targetName)) {
+  throw new Error(`Unknown build target "${targetName}". Use chrome or firefox.`);
+}
+const { outDirName, deriveManifest } = targets[targetName];
+const outDir = join(root, outDirName);
 
 rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
@@ -47,4 +59,5 @@ if (versionProblem) {
   throw new Error(`package.json version "${packageJson.version}" ${versionProblem}`);
 }
 const manifestText = readFileSync(join(root, 'manifest.json'), 'utf8');
-writeFileSync(join(outDir, 'manifest.json'), syncManifestVersion(manifestText, packageJson.version));
+writeFileSync(join(outDir, 'manifest.json'), deriveManifest(syncManifestVersion(manifestText, packageJson.version)));
+console.log(`PASS built ${targetName} into ${outDirName}/`);

@@ -5,22 +5,33 @@ import { fileURLToPath } from 'node:url';
 import { collectZipEntries, createZip } from './lib/zip.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const dist = join(root, 'dist');
 const outputDirectory = join(root, 'release');
-const manifestPath = join(dist, 'manifest.json');
 
-if (!existsSync(manifestPath)) {
-  console.error('FAIL dist/manifest.json is missing. Run npm run build first.');
+const artifacts = [
+  { label: 'Chrome', dist: 'dist', archiveName: (version) => `free-blur-content-${version}.zip` },
+  { label: 'Firefox', dist: 'dist-firefox', archiveName: (version) => `free-blur-content-firefox-${version}.zip` },
+];
+
+const missing = artifacts.filter((artifact) => !existsSync(join(root, artifact.dist, 'manifest.json')));
+if (missing.length > 0) {
+  for (const artifact of missing) {
+    console.error(`FAIL ${artifact.dist}/manifest.json is missing (${artifact.label}).`);
+  }
+  console.error('Run npm run build (Chrome) and npm run build:firefox (Firefox) before npm run package.');
   process.exit(1);
 }
 
 const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-const entries = collectZipEntries(dist);
-const archive = createZip(entries);
-const archivePath = join(outputDirectory, `free-blur-content-${version}.zip`);
+const archives = artifacts.map((artifact) => {
+  const entries = collectZipEntries(join(root, artifact.dist));
+  const archive = createZip(entries);
+  return { ...artifact, entries, archive, archivePath: join(outputDirectory, artifact.archiveName(version)) };
+});
 
 rmSync(outputDirectory, { recursive: true, force: true });
 mkdirSync(outputDirectory, { recursive: true });
-writeFileSync(archivePath, archive);
 
-console.log(`PASS packaged ${entries.length} files into ${archivePath} (${archive.length} bytes)`);
+for (const { label, entries, archive, archivePath } of archives) {
+  writeFileSync(archivePath, archive);
+  console.log(`PASS packaged ${label} ${entries.length} files into ${archivePath} (${archive.length} bytes)`);
+}
